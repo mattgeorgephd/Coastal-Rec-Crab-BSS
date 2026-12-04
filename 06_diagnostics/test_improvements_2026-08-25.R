@@ -8916,7 +8916,7 @@ local({
   vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
   chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
       grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
-      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 2L &&
+      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 3L &&
       grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 | Matt chose option (a):", ps, fixed = TRUE))
   chk("B91: the README and the guidance no longer say the lock restores under a newer R",
       !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE))

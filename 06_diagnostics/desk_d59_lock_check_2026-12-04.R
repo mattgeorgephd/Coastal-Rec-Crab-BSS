@@ -25,8 +25,12 @@
 # (CHANGE_REGISTER B92, committed with the re-baselined lock before anything was run) against a
 # fresh clone that ran setup_environment.R and against a finished render. The rule is in the register;
 # this script only reads it:
-#   (1) the fresh clone's setup_report.txt says READY, and its project library holds every package of
-#       renv.lock at the lock's version
+#   (1) the fresh clone's setup_report.txt says READY, and every package of renv.lock is installed at the lock's
+#       version in the clone's library paths: its project library, then R's own library. THIS IS THE CLAUSE AS
+#       CORRECTED FOR THE THIRD ATTEMPT (B95), declared before that attempt was run. As first written it said "its
+#       project library holds", and the second attempt read 124 of 125 by that letter (B94,
+#       05_output/d59_lock_check_2026-12-04_attempt2.csv): MASS, a recommended package, is at the lock's version in
+#       R's own library, and renv leaves it there.
 #   (2) the six Stan toolchain packages are at the versions B89 was rendered with
 #   (3) every pinned version is in the lock repository's WINDOWS binary index for R 4.6
 #   (4) the render under the project library: every fit on both tracks passes the gate, the eight
@@ -45,13 +49,22 @@ rows <- list(); add <- function(clause, what, observed, pass) rows[[length(rows)
 lk <- paste(readLines("renv.lock", warn = FALSE), collapse = "\n")
 m <- regmatches(lk, gregexpr('"Package": *"[^"]+",\\s*"Version": *"[^"]+"', lk))[[1]]
 want <- setNames(sub('.*"Version": *"([^"]+)".*', "\\1", m), sub('.*"Package": *"([^"]+)".*', "\\1", m))
-repo <- sub('.*"URL": *"([^"]+)".*', "\\1", lk); lock_R <- sub('.*"R": *\\{\\s*"Version": *"([^"]+)".*', "\\1", lk)
+# 2026-12-04, after the first read: the lock's REPOSITORY url. The first version of this line took the last "URL" in the
+# file, which in renv 1.2's lockfile is a package's own home page, so clause (3) could not be read. A defect of this reader.
+repo <- sub('.*"Repositories": *\\[\\s*\\{\\s*"Name": *"[^"]+",\\s*"URL": *"([^"]+)".*', "\\1", lk); lock_R <- sub('.*"R": *\\{\\s*"Version": *"([^"]+)".*', "\\1", lk)
 # (1)
 rep_ <- file.path(CLONE, "setup_report.txt"); v <- if (file.exists(rep_)) readLines(rep_, warn = FALSE)[2] else "no setup_report.txt"
 add("1", "the fresh clone's setup_environment.R ends READY", v, identical(v, "READY"))
-lib <- Sys.glob(file.path(CLONE, "renv", "library", "*", "R-*", "*")); ip <- if (length(lib)) utils::installed.packages(lib.loc = lib[1])[, "Version"] else character(0)
+lib <- Sys.glob(file.path(CLONE, "renv", "library", "*", "R-*", "*")); ipp <- if (length(lib)) utils::installed.packages(lib.loc = lib[1])[, "Version"] else character(0)
+own <- tryCatch(utils::installed.packages(lib.loc = .Library)[, "Version"], error = function(e) character(0))
+ip <- c(ipp, own[setdiff(names(own), names(ipp))])          # the project library first, then R's own, as the session resolves them
 off <- names(want)[is.na(ip[names(want)]) | ip[names(want)] != want]
-add("1", sprintf("its project library holds the lock's %d packages at the lock's versions (lock R %s)", length(want), lock_R), sprintf("%d of %d%s", length(want) - length(off), length(want), if (length(off)) paste0("; off: ", paste(off, collapse = ", ")) else ""), !length(off) && length(want) > 100L)
+add("1", sprintf("every one of the lock's %d packages is installed at the lock's version in the clone's library paths (its project library, then R's own; lock R %s)", length(want), lock_R), sprintf("%d of %d%s", length(want) - length(off), length(want), if (length(off)) paste0("; off: ", paste(off, collapse = ", ")) else ""), !length(off) && length(want) > 100L)
+off <- setdiff(names(want), names(ipp))
+# INFORMATION, NOT A CLAUSE: which of the lock's packages come from R's own library and not the project library. R ships the
+# recommended packages, and renv leaves one there when it is already at the lock's version. Not part of the verdict.
+rows[[length(rows) + 1L]] <- data.frame(clause = "1 (information)", what = "the lock's packages that come from R's own library, with the version it holds",
+                                        observed = if (length(off)) paste(sprintf("%s: lock %s, R's own library %s", off, want[off], ifelse(is.na(own[off]), "absent", own[off])), collapse = "; ") else "none", pass = NA, stringsAsFactors = FALSE)
 # (2)
 add("2", "the six Stan toolchain packages at B89's versions, in the lock and in the library", paste(sprintf("%s %s", names(TOOLCHAIN), ip[names(TOOLCHAIN)]), collapse = ", "), all(want[names(TOOLCHAIN)] == TOOLCHAIN) && all(ip[names(TOOLCHAIN)] == TOOLCHAIN))
 # (3)
@@ -76,6 +89,6 @@ cc <- rd(CC); pt <- function(d) { x <- rd(Sys.glob(file.path(d, "port_total_*.cs
 p <- pt(NEW[["pooled"]])
 add("4", "the port total and the cross-check", sprintf("port %s [%s, %s]; gear %s, %+.2f%%, %s", format(p$BSS_median, big.mark = ","), format(p$BSS_lo95, big.mark = ","), format(p$BSS_hi95, big.mark = ","), format(cc$gear_median, big.mark = ","), cc$gear_minus_pooled_pct, cc$verdict),
     identical(cc$verdict, "PASS") && isTRUE(all.equal(as.numeric(unlist(p)), c(85477, 72037, 102630))))
-res <- do.call(rbind, rows); res$verdict <- if (all(res$pass)) "ADOPTED: every clause met" else "NOT MET: by the rule the lock goes back and D59 stays open"
+res <- do.call(rbind, rows); res$verdict <- if (all(res$pass[!is.na(res$pass)])) "ADOPTED: every clause met" else "NOT MET: by the rule the lock goes back and D59 stays open"
 op <- options(width = 240); print(res[, c("clause", "what", "observed", "pass")], row.names = FALSE, right = FALSE); options(op); cat("\nD59:", res$verdict[1], "\n")
 utils::write.csv(res, "05_output/d59_lock_check_2026-12-04.csv", row.names = FALSE); cat("Wrote 05_output/d59_lock_check_2026-12-04.csv\n")
