@@ -1,4 +1,24 @@
 # -----------------------------------------------------------------------------
+# Part of Coastal-Rec-Crab-BSS: recreational Dungeness crab creel estimation
+# for Grays Harbor / Westport (WDFW).
+# Copyright (C) 2024-2026 Washington Department of Fish and Wildlife.
+#
+# Adapted from CreelEstimates, the WDFW freshwater creel estimation framework:
+#   https://github.com/dfw-wa/CreelEstimates   (licensed GPL-3.0).
+# Substantial portions of the methodology, structure, and R/Stan code originate
+# in CreelEstimates and remain (C) their authors under GPL-3.0; changes for
+# recreational crab are by WDFW.
+#
+# This program is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License, version 3, as published by the Free
+# Software Foundation. It is distributed WITHOUT ANY WARRANTY; without even the
+# implied
+# warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# General Public License for more details. You should have received a copy of
+# the GNU General Public License along with this program (see the LICENSE file);
+# if not, see <https://www.gnu.org/licenses/>.
+# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
 # test_improvements_2026-08-25.R
 #
 # Standalone regression harness for the 2026-08-25 improvement batch. Deliberately
@@ -4718,7 +4738,9 @@ local({
   LIVE <- c("run_improvements_2026-09-08",   # run_gear_ar_zi_2026-09-13 moved to SUP on 2026-10-02 (B62)
             "run_rg_sweep",
             "run_marine_hazard_batch_2026-09-25",   # 2026-09-25: A30 / B35
-            "run_marine_block_cv_2026-09-26")       # D37 (2026-09-29): B39's runner was in neither list
+            "run_marine_block_cv_2026-09-26",       # D37 (2026-09-29): B39's runner was in neither list
+            "run_advisory_replication_2026-11-19",  # 2026-11-19 (B80): the advisory term on a second season
+            "run_block_cv_exact_refit_2026-11-19")  # 2026-11-19 (B83): the exact refit that accepts or rejects D54's repair
   chk("diagnostics: the superseded-runner helper exists and offers an override",
       file.exists("03_R_functions/bss_superseded_runner.R") &&
       { t <- flat(rd("03_R_functions/bss_superseded_runner.R"))
@@ -5939,7 +5961,7 @@ local({
   chk("A30 docs: the method document moved with the adoption (header, the data streams, 14.2, 21a, limitations 12 and 13)",
       # 2026-09-29: the header moved again (B44 to B51); it must still name A30 among what it carries
       # 2026-10-04: and again (A33); 2026-10-16: and again (A35 to A37); 2026-10-18: and again (A39)
-      grepl("**last moved 2026-10-18: A39", md, fixed = TRUE) && grepl("before that 2026-10-16: A35", md, fixed = TRUE) &&
+      grepl("**last moved 2026-11-26: A42**", md, fixed = TRUE) && grepl("before that 2026-10-16: A35", md, fixed = TRUE) &&
       grepl("the NWS Small-Craft-Advisory flag on the private-boat all-gear effort process (A30, 2026-09-27)", md, fixed = TRUE) &&
       grepl("**NWS marine hazard archive** (covariate, not a stream)", md, fixed = TRUE) &&
       grepl("In production\nthere is exactly one, in exactly one fit**", md, fixed = TRUE) &&
@@ -7030,8 +7052,13 @@ local({
     tf <- gsub("[ \n]+", " ", paste(readLines(f, warn = FALSE), collapse = "\n"))
     n  <- regmatches(tf, gregexpr("\\*\\*[0-9,]+ assertions", tf))[[1]]
     q  <- if (length(n)) as.numeric(gsub("[^0-9]", "", n[1])) else NA_real_
-    sites <- length(grep("^\\s*chk\\(", readLines("06_diagnostics/test_improvements_2026-08-25.R",
-                                                  warn = FALSE)))
+    # 2026-11-18 (B78): the static sites counted are those ABOVE this check. The blocks appended
+    # below it run after `total` is taken, so counting their sites raised the floor without
+    # raising the ceiling: on 2026-11-18 the whole-file count (1,427) passed the count executed
+    # by this point (1,425), which no quoted figure can satisfy.
+    src   <- readLines("06_diagnostics/test_improvements_2026-08-25.R", warn = FALSE)
+    here_ <- grep("chk(\"size: 06_diagnostics/README.md does not over-claim the harness", src, fixed = TRUE)[1]
+    sites <- length(grep("^\\s*chk\\(", src[seq_len(here_ - 1L)]))
     chk("size: 06_diagnostics/README.md does not over-claim the harness, and is not wildly stale",
         !is.na(q) && q <= total && q >= sites,
         sprintf("(quotes %s; executed %d; static call sites %d)",
@@ -7100,7 +7127,7 @@ local({
   }
   bcv <- flat(rd("03_R_functions/bss_block_cv.R"))
   chk("B58: write_block_cv_diagnostics() keeps the loo_block default prefix (the report reads it) and takes another",
-      grepl('prefix = "loo_block") {', bcv, fixed = TRUE) &&
+      grepl('prefix = "loo_block", tol_loglik = 1e-6, tol_grid = 0.01) {', bcv, fixed = TRUE) &&   # B85 added the two tolerances
       grepl('sprintf("%s_%s_%s.csv", prefix, sn, label)', bcv, fixed = TRUE))
   source("03_R_functions/bss_rung_adequacy.R", local = TRUE)
   chk("B58: bss_rung_adequacy() carries cov50_trailer, NA when there is no fit",
@@ -7202,7 +7229,11 @@ local({
   chk("B59: a process started the way a stage is sees exactly this session's library paths",
       { out <- sb$.with_child_env(suppressWarnings(system2(sb$RSCRIPT, c("-e", shQuote("cat(normalizePath(.libPaths(), winslash = '/'), sep = '\\n')")),
                                                            stdout = TRUE, stderr = FALSE)))
-        identical(out, normalizePath(.libPaths(), winslash = "/")) })
+        # 2026-12-04 (B93): this session's paths must LEAD the child's, in order, which is what makes a stage resolve
+        # every package where the session does. Equality held on Windows and without renv; under renv's library
+        # sandbox (every platform but Windows) the session's paths end at the sandbox, and a child with renv off
+        # also sees the machine's own site and system libraries after them, so equality could never hold there.
+        p <- normalizePath(.libPaths(), winslash = "/"); length(out) >= length(p) && identical(head(out, length(p)), p) })
   chk("B59: desk check S0 starts such a process and compares loadability and versions before anything is fitted",
       grepl("each stage's R process loads this session's packages at the same versions", rt, fixed = TRUE) &&
       grepl('CHILD_PKGS <- unique(c(bss_required_packages, "StanHeaders"', rt, fixed = TRUE))
@@ -7486,7 +7517,8 @@ local({
         { df_ <- " * df"   # B68 / A39 (2026-10-18): the totals on both tracks also carry the day effect's factor, the literal 1.0 when off
           grepl("real fd = f_crab[f_stratum[d]];", st_, fixed = TRUE) && grepl(paste0("lambda_C_S[s][d,g] * fd * zi_scale", df_, ";"), st_, fixed = TRUE) &&
           grepl(paste0("E[s][d,g] = lambda_E_S[s][d,g] * E_scale * L[d] * fd", df_, ";"), st_, fixed = TRUE) } &&
-        !grepl("f_crab[f_stratum[d]] * zi_scale", st_, fixed = TRUE) && grepl("vd = fmax(vd * L[d], 1e-9);", st_, fixed = TRUE))
+        # B86 (2026-11-25): the day's volume carries df, the literal 1.0 unless the day carries its deviation (D55's switch)
+        !grepl("f_crab[f_stratum[d]] * zi_scale", st_, fixed = TRUE) && grepl("vd = fmax(vd * L[d] * df, 1e-9);", st_, fixed = TRUE))
     chk(sprintf("D40 %s: both classification streams see the day's share when the term is on", basename(sf)),
         grepl("eta_f[cfi_stratum[i]] + beta_fvol[1] * cfi_x[i]", st_, fixed = TRUE) &&
         grepl("eta_f[osp_f_stratum[i]] + beta_fvol[1] * osp_f_x[i]", st_, fixed = TRUE) &&
@@ -7574,16 +7606,16 @@ local({
   ps_ <- rdf("02_stan_models/crab_bss_pooled.stan"); gs_ <- rdf("02_stan_models/crab_bss_gear_resolved.stan")
   for (nm in c("pooled", "gear")) {
     st_ <- if (nm == "pooled") ps_ else gs_
-    chk(sprintf("A36 %s Stan: sunday_split, sun and value_normal_sigma_B1_sun are data, B1_sun and B1_sun_out are zero-size vectors, the prior and the effort term are gated", nm),
-        all(vapply(c("int<lower=0,upper=1> sunday_split;", "vector<lower=0,upper=1>[D] sun;", "real value_normal_sigma_B1_sun;",
+    chk(sprintf("A36 %s Stan: sunday_split, sunday (sun until B84) and value_normal_sigma_B1_sun are data, B1_sun and B1_sun_out are zero-size vectors, the prior and the effort term are gated", nm),
+        all(vapply(c("int<lower=0,upper=1> sunday_split;", "vector<lower=0,upper=1>[D] sunday;", "real value_normal_sigma_B1_sun;",
                      "vector[sunday_split] B1_sun;", "vector[sunday_split] B1_sun_out;",
                      "if (sunday_split == 1) B1_sun[1] ~ normal(0, value_normal_sigma_B1_sun);",
-                     "(sunday_split == 1 ? B1_sun[1] * sun[d] : 0.0)", "if (sunday_split == 1) B1_sun_out[1] = B1_sun[1];"),
+                     "(sunday_split == 1 ? B1_sun[1] * sunday[d] : 0.0)", "if (sunday_split == 1) B1_sun_out[1] = B1_sun[1];"),
                    function(x) grepl(x, st_, fixed = TRUE), logical(1))) &&
-        sum(gregexpr("B1_sun[1] * sun[d]", st_, fixed = TRUE)[[1]] > 0) == 1)
+        sum(gregexpr("B1_sun[1] * sunday[d]", st_, fixed = TRUE)[[1]] > 0) == 1)
   }
   chk("A36 pooled Stan: the Sunday term sits in the EFFORT level, not the CPUE level",
-      grepl("B2 * holiday[d] +\n          (sunday_split == 1 ? B1_sun[1] * sun[d] : 0.0) +", ps_, fixed = TRUE) &&
+      grepl("B2 * holiday[d] +\n          (sunday_split == 1 ? B1_sun[1] * sunday[d] : 0.0) +", ps_, fixed = TRUE) &&
       !grepl("B1_C_sun", ps_, fixed = TRUE) && grepl("B1_C * w[d] + B2_C * holiday[d] +", ps_, fixed = TRUE))
   chk("A35: the holiday prior scales stay Stan DATA (value_normal_sigma_B2 on both tracks, _B2_C on the pooled), no literal in the Stan prior",
       grepl("B2 ~ normal(0, value_normal_sigma_B2);", ps_, fixed = TRUE) && grepl("B2_C ~ normal(0, value_normal_sigma_B2_C);", ps_, fixed = TRUE) &&
@@ -7599,7 +7631,7 @@ local({
     chk(sprintf("A35/A36 %s prep: holiday_prior_sd (default 1) and sunday_prior_sd (default 0.5) reach the Stan scales; sunday_split and sun are forwarded", nm),
         grepl(".hol_sd <- as.numeric(params$holiday_prior_sd %||% 1)", t_, fixed = TRUE) && grepl(".sun_sd <- as.numeric(params$sunday_prior_sd %||% 0.5)", t_, fixed = TRUE) &&
         grepl("value_normal_sigma_B2=.hol_sd", t_, fixed = TRUE) && grepl("value_normal_sigma_B1_sun=.sun_sd", t_, fixed = TRUE) &&
-        grepl("sunday_split=.sun_split, sun=.sun", t_, fixed = TRUE) && grepl(".sun_split <- as.integer(isTRUE(params$sunday_split))", t_, fixed = TRUE))
+        grepl("sunday_split=.sun_split, sunday=.sun", t_, fixed = TRUE) && grepl(".sun_split <- as.integer(isTRUE(params$sunday_split))", t_, fixed = TRUE))
   }
   chk("A35 pooled prep: B2_C's scale reads holiday_prior_sd too", grepl("value_normal_sigma_B2_C=.hol_sd", pp, fixed = TRUE))
   chk("A37 pooled prep: the boat I/E path mirrors the gear prep (population private_boat, ie_trips, use_boat_ie, the ie_min_obs_boat floor with a bss_warn note, ie_group_scale forwarded)",
@@ -7614,6 +7646,9 @@ local({
       grepl('"B1_sun",', md_, fixed = TRUE) && grepl('set(base %in% c("B1_sun", "B1_sun_out"), "no Sunday in this fit\'s window")', md_, fixed = TRUE) &&
       grepl("prior_tbl$`B1_sun[1]`", sr_, fixed = TRUE) && grepl("prior_tbl$B2_C <- list", sr_, fixed = TRUE))
   chk("A36 reporting: bss_decoupled_reasons() flags B1_sun with no Sunday and leaves it alone with one",
+      identical(bss_decoupled_reasons(c("B1_sun[1]", "B2"), list(sunday = c(0, 0), holiday = c(1, 0), w = c(1, 0)))[1], "no Sunday in this fit's window") &&
+      is.na(bss_decoupled_reasons(c("B1_sun[1]"), list(sunday = c(1, 0), holiday = c(1, 0), w = c(1, 0)))[1]) &&
+      # data saved before B84 (D53) names it sun
       identical(bss_decoupled_reasons(c("B1_sun[1]", "B2"), list(sun = c(0, 0), holiday = c(1, 0), w = c(1, 0)))[1], "no Sunday in this fit's window") &&
       is.na(bss_decoupled_reasons(c("B1_sun[1]"), list(sun = c(1, 0), holiday = c(1, 0), w = c(1, 0)))[1]))
   for (drv in c("01_BSS_models/BSS-GH-pooled-CPUE-model.Rmd", "01_BSS_models/BSS-GH-gear-type-CPUE-model.Rmd"))
@@ -7636,7 +7671,7 @@ local({
       !grepl("(A33, pending its confirming render). It came without", md, fixed = TRUE))
   chk("A35/A36/A37 docs: the box says the shipped file differs in three keys pending one render; the method document has the split, the priors and the boat I/E form; CLAUDE.md lists the keys",
       grepl("A35 TO A38 RENDERED 2026-10-17 ON THE CONTAINER (B67)", ps, fixed = TRUE) &&
-      grepl("**The Saturday/Sunday split (A36, 2026-10-16; rendered 2026-10-17, B67, the authoritative run since 2026-10-18).**", md, fixed = TRUE) && grepl("| `B2`, `B2_C` | `normal(0, holiday_prior_sd)` |", md, fixed = TRUE) &&
+      grepl("**The Saturday/Sunday split (A36, 2026-10-16; rendered 2026-10-17, B67, the authoritative run from 2026-10-18 to 2026-10-19).**", md, fixed = TRUE) && grepl("| `B2`, `B2_C` | `normal(0, holiday_prior_sd)` |", md, fixed = TRUE) &&
       grepl("| `B1_sun` (A36) | `normal(0, sunday_prior_sd)` |", md, fixed = TRUE) && grepl("on the boat (A37, 2026-10-16, `ie_group_scale = 1`)", md, fixed = TRUE) &&
       grepl("`holiday_prior_sd` (A35, 2026-10-16:", cl, fixed = TRUE) && grepl("`sunday_split` / `sunday_prior_sd` (A36, 2026-10-16:", cl, fixed = TRUE))
 })
@@ -7806,7 +7841,7 @@ local({
   chk("B67 docs: the box, the register, CLAUDE.md, run_config.R and the method document name the new run with its total and interval, and B65 as the run replaced",
       grepl("**`05_output/20261017/pooled-CPUE-2024-25`, port total 86,113 [72,407, 103,557]**", ps, fixed = TRUE) &&
       grepl("**THE RUN BEFORE THAT (B65, authoritative 2026-10-04 to 2026-10-18):**", ps, fixed = TRUE) &&   # 2026-10-19 (B70): B67 is the run replaced now, B65 the one before
-      grepl("It replaced `05_output/20261017/pooled-CPUE-2024-25`, port total **86,113 [72,407, 103,557]**", cr, fixed = TRUE) &&   # 2026-10-19 (B70): the run replaced
+      grepl("B70 had replaced `05_output/20261017/pooled-CPUE-2024-25`, port total **86,113 [72,407, 103,557]**", cr, fixed = TRUE) &&   # 2026-10-19 (B70): the run replaced
       grepl("port **86,113 [72,407, 103,557]**", cl, fixed = TRUE) && grepl("05_output/20261017/pooled-CPUE-2024-25, 86,113 [72,407, 103,557], B67", rc, fixed = TRUE) &&
       grepl("**since 2026-10-18 (B67)**, it was `05_output/20261017/pooled-CPUE-2024-25`, **86,113 [72,407, 103,557]**", md, fixed = TRUE))
   chk("B67 docs: the register carries B66 and B67, A35 to A38 read AUTHORITATIVE since 2026-10-18, B65 reads replaced, and the campaign 1z.13 with its anchor",
@@ -7825,15 +7860,17 @@ local({
   nhit <- function(pat, x) { m <- gregexpr(pat, x)[[1]]; sum(m > 0) }
   chk("B68 Stan: the lever is declared in data, sized in transformed data and zero-size in parameters when off",
       grepl("int<lower=0, upper=1> effort_day_effect;", stan, fixed = TRUE) && grepl("int<lower=0> n_Eday;", stan, fixed = TRUE) &&
-      grepl("int<lower=1> Eday_Gear[Gear_n];", stan, fixed = TRUE) && grepl("int<lower=1> Eday_T[T_n];", stan, fixed = TRUE) &&
+      grepl("array[Gear_n] int<lower=1> Eday_Gear;", stan, fixed = TRUE) && grepl("array[T_n] int<lower=1> Eday_T;", stan, fixed = TRUE) &&
       grepl("real<lower=0> value_normal_sigma_uE;", stan, fixed = TRUE) &&
       grepl("int n_uE = (effort_day_effect == 1) ? n_Eday : 0;", stan, fixed = TRUE) &&
-      grepl("vector[n_uE] uE_raw;", stan, fixed = TRUE) && grepl("real<lower=0> sigma_uE[effort_day_effect];", stan, fixed = TRUE))
+      grepl("vector[n_uE] uE_raw;", stan, fixed = TRUE) && grepl("array[effort_day_effect] real<lower=0> sigma_uE;", stan, fixed = TRUE))
   chk("B68 Stan: the gear and trailer likelihoods and their log_lik carry the day multiplier (the literal 1.0 when off); the prior and the GQ are gated on the flag",
       nhit("exp\\(sigma_uE\\[1\\] \\* uE_raw\\[Eday_Gear\\[i\\]\\] - 0\\.5 \\* square\\(sigma_uE\\[1\\]\\)\\) : 1\\.0\\)", stan) == 2 &&
       nhit("exp\\(sigma_uE\\[1\\] \\* uE_raw\\[Eday_T\\[i\\]\\] - 0\\.5 \\* square\\(sigma_uE\\[1\\]\\)\\) : 1\\.0\\)", stan) == 2 &&
       # the second cut (2026-10-18): the day factor has mean one across days, and the GQ carry the shore's fitted deviation
-      grepl("for (i in 1:Gear_n) eday_of_day[day_Gear[i]] = Eday_Gear[i];", stan, fixed = TRUE) && !grepl("eday_of_day[day_T[i]]", stan, fixed = TRUE) &&
+      grepl("for (i in 1:Gear_n) eday_of_day[day_Gear[i]] = Eday_Gear[i];", stan, fixed = TRUE) && # B86 (2026-11-25): trailer days enter eday_of_day only inside the D55 switch, off by default
+      length(gregexpr("eday_of_day[day_T[i]]", stan, fixed = TRUE)[[1]]) == 2 &&
+      grepl("if (boat_day_carry == 1 && effort_day_effect == 1) {\n    array[D] int osp_on_day = rep_array(0, D);", stan, fixed = TRUE) &&
       grepl("real df = (effort_day_effect == 1 && eday_of_day[d] > 0)", stan, fixed = TRUE) &&
       grepl("* E_scale * L[d] * lambda_C_S[s][d,g] * fd * zi_scale * df;", stan, fixed = TRUE) && grepl("* E_scale * L[d] * fd * df;", stan, fixed = TRUE) &&
       grepl("uE_raw ~ std_normal\\(\\);", stan) && grepl("sigma_uE\\[1\\] ~ normal\\(0, value_normal_sigma_uE\\);", stan) &&
@@ -7849,12 +7886,14 @@ local({
   gstan <- rdf("02_stan_models/crab_bss_gear_resolved.stan"); gprep <- rdf("03_R_functions/prep_bss_crab_gear.R")
   chk("A39 gear Stan: the day effect is declared, zero-size when off, on both effort likelihoods and their log_lik with the mean-one factor, gated in the prior and the GQ, and in the totals through df",
       grepl("int<lower=0, upper=1> effort_day_effect;", gstan, fixed = TRUE) && grepl("int n_uE = (effort_day_effect == 1) ? n_Eday : 0;", gstan, fixed = TRUE) &&
-      grepl("vector[n_uE] uE_raw;", gstan, fixed = TRUE) && grepl("real<lower=0> sigma_uE[effort_day_effect];", gstan, fixed = TRUE) &&
+      grepl("vector[n_uE] uE_raw;", gstan, fixed = TRUE) && grepl("array[effort_day_effect] real<lower=0> sigma_uE;", gstan, fixed = TRUE) &&
       nhit("sum\\(lambda_E_S\\[section_Gear\\[i\\]\\]\\[day_Gear\\[i\\], \\]\\) \\* R_G\\s*\\* \\(effort_day_effect == 1 \\? exp\\(sigma_uE\\[1\\] \\* uE_raw\\[Eday_Gear\\[i\\]\\] - 0\\.5 \\* square\\(sigma_uE\\[1\\]\\)\\) : 1\\.0\\)", gstan) == 2 &&
       nhit("sum\\(lambda_E_S\\[section_T\\[i\\]\\]\\[day_T\\[i\\], \\]\\) / R_G_boat\\s*\\* \\(effort_day_effect == 1 \\? exp\\(sigma_uE\\[1\\] \\* uE_raw\\[Eday_T\\[i\\]\\] - 0\\.5 \\* square\\(sigma_uE\\[1\\]\\)\\) : 1\\.0\\)", gstan) == 2 &&
       grepl("uE_raw ~ std_normal\\(\\);", gstan) && grepl("sigma_uE\\[1\\] ~ normal\\(0, value_normal_sigma_uE\\);", gstan) &&
       grepl("vector[effort_day_effect] sigma_uE_out;", gstan, fixed = TRUE) && grepl("if (effort_day_effect == 1) sigma_uE_out[1] = sigma_uE[1];", gstan, fixed = TRUE) &&
-      grepl("for (i in 1:Gear_n) eday_of_day[day_Gear[i]] = Eday_Gear[i];", gstan, fixed = TRUE) && !grepl("eday_of_day[day_T[i]]", gstan, fixed = TRUE) &&
+      grepl("for (i in 1:Gear_n) eday_of_day[day_Gear[i]] = Eday_Gear[i];", gstan, fixed = TRUE) && # B86 (2026-11-25): trailer days enter eday_of_day only inside the D55 switch, off by default
+      length(gregexpr("eday_of_day[day_T[i]]", gstan, fixed = TRUE)[[1]]) == 2 &&
+      grepl("if (boat_day_carry == 1 && effort_day_effect == 1) {\n    array[D] int osp_on_day = rep_array(0, D);", gstan, fixed = TRUE) &&
       grepl("real df = (effort_day_effect == 1 && eday_of_day[d] > 0)", gstan, fixed = TRUE) &&
       grepl("* E_scale * L[d] * lambda_C_S[s][d,g] * fd * zi_scale * df;", gstan, fixed = TRUE) && grepl("* E_scale * L[d] * fd * df;", gstan, fixed = TRUE))
   chk("A39 gear prep: the sampled-day index and the five fields, as the pooled prep builds them",
@@ -8032,7 +8071,7 @@ local({
       grepl("accepted by Matt 2026-10-19, the same day", cl, fixed = TRUE) && grepl("port **86,497 [72,869, 104,595]**", cl, fixed = TRUE) && grepl("port **86,113 [72,407, 103,557]**", cl, fixed = TRUE) &&
       grepl("- **The render (B70).** `Rscript run_estimation.R --model both` from `3fbecc5`", vc, fixed = TRUE) && grepl("- **Accepted.** Matt accepted B70 as the authoritative run the same day (2026-10-19", vc, fixed = TRUE) &&
       grepl("`run_manifest_20261019_032942.txt` and `cross_check_20261019_032942.csv` (1z.16; B70); 2026-10-19 (accepted as the authoritative run, the documents moved; 1z.16)", vc, fixed = TRUE) &&
-      grepl("**Since 2026-10-19 (B70)** it is `05_output/20261019/pooled-CPUE-2024-25`, **86,497 [72,869, 104,595]**", md, fixed = TRUE) && grepl("accepted by Matt the same day as the authoritative run (the box; B67 replaced)", md, fixed = TRUE) &&
+      grepl("**since 2026-10-19 (B70)** it was `05_output/20261019/pooled-CPUE-2024-25`, **86,497 [72,869, 104,595]**", md, fixed = TRUE) && grepl("accepted by Matt the same day as the authoritative run (it was that until 2026-11-26; B67 replaced)", md, fixed = TRUE) &&
       grepl("The render (B70, the same day) met every clause", ph, fixed = TRUE) && grepl("Rendered the same day (B70): every clause met on the gear track", gh, fixed = TRUE))
 })
 
@@ -8045,25 +8084,27 @@ local({
   ph <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-development-history.md"); gh <- rdf("07_documentation/BSS-GH-gear-type-CPUE-model-development-history.md")
   a39 <- regmatches(cr, regexpr("\\| A39 \\|[^\n]*", cr)); b67 <- regmatches(cr, regexpr("\\| B67 \\|[^\n]*", cr))
   chk("B70 accepted: the register's Authoritative run line names 05_output/20261019 at 86,497 [72,869, 104,595] with its cross-check, B67 as the run replaced and B65 before it; its Last updated line records the move; A39 and B67 read accordingly",
-      grepl("**Authoritative run:** `05_output/20261019/pooled-CPUE-2024-25`, port total **86,497 [72,869, 104,595]**, 4 of 4 components fitted, every one reporting BSS, with its gear-resolved cross-check `05_output/20261019/gear-type-CPUE-model-2024-25` at 86,285 (-0.25%, PASS)", cr, fixed = TRUE) &&
-      grepl("It replaced `05_output/20261017/pooled-CPUE-2024-25`, port total **86,113 [72,407, 103,557]**", cr, fixed = TRUE) && grepl("That had replaced `05_output/20261003/pooled-CPUE-2024-25`", cr, fixed = TRUE) &&
+      # 2026-11-27 (B90): the header names B89; B70 is the run it replaced
+      grepl("**Authoritative run:** `05_output/20261125/pooled-CPUE-2024-25-190951`, port total **85,477 [72,037, 102,630]**", cr, fixed = TRUE) &&
+      grepl("It replaced `05_output/20261019/pooled-CPUE-2024-25`, port total **86,497 [72,869, 104,595]**, with its gear-resolved cross-check `05_output/20261019/gear-type-CPUE-model-2024-25` at 86,285 (-0.25%, PASS)", cr, fixed = TRUE) &&
+      grepl("B70 had replaced `05_output/20261017/pooled-CPUE-2024-25`, port total **86,113 [72,407, 103,557]**", cr, fixed = TRUE) && grepl("That had replaced `05_output/20261003/pooled-CPUE-2024-25`", cr, fixed = TRUE) &&
       grepl("**THE AUTHORITATIVE RUN MOVES to B70: Matt accepted the A40 render on 2026-10-19;", cr, fixed = TRUE) &&
       length(a39) == 1 && grepl("THE AUTHORITATIVE RUN since 2026-10-19 (B70, Matt)", a39, fixed = TRUE) &&
       length(b67) == 1 && grepl("AUTHORITATIVE 2026-10-18 to 2026-10-19 (Matt accepted the container render); replaced by B70", b67, fixed = TRUE))
   chk("B70 accepted: the box names the render as the authoritative run with the five clauses, what moved against B67 (the turnover included) and the shipped file as its configuration",
-      grepl("RENDERED ON THE CLOUD CONTAINER (B70)", ps, fixed = TRUE) && grepl("**It met the A40 rule, written before it ran** (CHANGE_REGISTER A40):", ps, fixed = TRUE) &&
+      grepl("> **THE RUN IT REPLACED, B70 (its record as written on 2026-10-19):**", ps, fixed = TRUE) && grepl("**It met the A40 rule, written before it ran** (CHANGE_REGISTER A40):", ps, fixed = TRUE) &&
       grepl("**What moved against the run it replaced:** port 86,113 to 86,497 (+0.4%)", ps, fixed = TRUE) && grepl("the shared boat turnover `tau_bar` 3.16 to", ps, fixed = TRUE) &&
       grepl("The BSS sits 2.5% below the PE (88,758).", ps, fixed = TRUE) && grepl("**THE AUTHORITATIVE RUN MOVES to B70: Matt accepted A40's render on 2026-10-19;", ps, fixed = TRUE))
   chk("B70 accepted: CLAUDE.md names the run, its cross-check, the turnover on it and the reproducible reference; run_config.R's header and section 1.2 name it with B67 and B65 before it",
       grepl("`05_output/20261019/gear-type-CPUE-model-2024-25` at **86,285 (-0.25%, PASS)**", cl, fixed = TRUE) &&
-      grepl("the fitted `tau_bar` is **2.972** in the posterior mean (median 2.951 [2.24, 3.82]) on the authoritative run, B70", cl, fixed = TRUE) &&
-      grepl("The reproducible reference now is the B70 run (86,497", cl, fixed = TRUE) && !grepl("pending Matt's acceptance", cl, fixed = TRUE) &&
+      grepl("the fitted `tau_bar` is **2.972** in the posterior mean (median 2.951 [2.24, 3.82]) on B70 and 2.970 (2.949 [2.26, 3.83]) on the authoritative run, B89", cl, fixed = TRUE) &&
+      grepl("before 2026-11-26 it was the B70 run (86,497, which `boat_day_effect_reporting = \"level\"` reproduces;", cl, fixed = TRUE) && !grepl("pending Matt's acceptance", cl, fixed = TRUE) &&
       grepl("#   port total 86,497  [72,869, 104,595]", rc, fixed = TRUE) && grepl("#   05_output/20261019/pooled-CPUE-2024-25\n", rc, fixed = TRUE) &&
       grepl("# 05_output/20261019/pooled-CPUE-2024-25, 86,497 [72,869, 104,595] (and of the runs before it:", rc, fixed = TRUE) && grepl("87,932 [75,193, 105,271]", rc, fixed = TRUE))
   chk("B70 accepted: the README run table, the guide's canonical-run paragraph, the method document and both histories carry the move",
       grepl("accepted as the authoritative run **86,497 [72,869, 104,595]**, cross-check -0.25% (B70) |", rm_, fixed = TRUE) &&
       grepl("`05_output/20261019/pooled-CPUE-2024-25`, port total 86,497 [72,869, 104,595], with its gear", gd, fixed = TRUE) && grepl("(B70, accepted 2026-10-19; and of the", gd, fixed = TRUE) &&
-      grepl("**The authoritative run has moved four times since this reference run.**", md, fixed = TRUE) &&
+      grepl("**The authoritative run has moved five times since this reference run.**", md, fixed = TRUE) &&
       grepl("THE AUTHORITATIVE RUN MOVES TO ITS RENDER, 86,497 (B70, B71)", ph, fixed = TRUE) && grepl("THE CROSS-CHECK OF THE AUTHORITATIVE RUN, -0.25% (B70)", gh, fixed = TRUE) &&
       !grepl("pending Matt's acceptance", ph, fixed = TRUE) && !grepl("pending Matt's acceptance", gh, fixed = TRUE) && !grepl("pending Matt's acceptance", md, fixed = TRUE) && !grepl("pending Matt's acceptance", ps, fixed = TRUE))
   if (dir.exists("05_output/20261019/pooled-CPUE-2024-25")) {
@@ -8342,7 +8383,7 @@ local({
       grepl("`shared_tau_refusal` (A41, 2026-10-20, beside the floor:", cl, fixed = TRUE) && grepl("and D19 was CLOSED on 2026-10-20 (Matt: keep `local`).", cl, fixed = TRUE) &&
       grepl("**What a refused fit runs (A41, 2026-10-20; D49 closed).**", md, fixed = TRUE) && grepl("**16. A fit below the shared-turnover floor has no data on its turnover, and says so (D49", md, fixed = TRUE) &&
       grepl("not settled until 2026-10-20 (D19 closed by Matt, keeping `local`).**", md, fixed = TRUE) &&
-      grepl("[NEW 2026-10-20, A41; D49 CLOSED; D19 CLOSED]", st, fixed = TRUE) && grepl("(B76, 2026-10-20, under A41) and their predecessors in `05_output/20261019/` (B75, before A41)", ro, fixed = TRUE))
+      grepl("[NEW 2026-10-20, A41; D49 CLOSED; D19 CLOSED]", st, fixed = TRUE) && grepl("(B76, 2026-10-20, under A41 and before A42,", ro, fixed = TRUE) && grepl("and their predecessors in `05_output/20261019/` (B75, before A41)", ro, fixed = TRUE))
   rp <- "05_output/20261020/A41-B70-reproduction"
   if (dir.exists(rp)) {
     pt <- function(f) utils::read.csv(file.path(rp, f), stringsAsFactors = FALSE)
@@ -8372,13 +8413,14 @@ local({
   rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md")
   st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); dr <- rdf("07_documentation/README.md"); ir <- rdf("04_input_files/README.md"); rc <- rdf("run_config.R")
   chk("B77 pointers: README, CLAUDE.md, run_config.R, the register (header, Branch line, B77 row), the status Repo line and the documentation README all say main is the method of record after pull request #8 (27d68c7) and that the branch restarted from main",
-      grepl("- **Status:** **`main` is the method of record.**", rm_, fixed = TRUE) && grepl("on 2026-11-18 (merge commit `27d68c7`, 59 commits: A31 to A41, B50 to B76 and the current authoritative run, B70)", rm_, fixed = TRUE) &&
+      grepl("- **Status:** **`main` is the method of record as last merged, and the development branch is ahead of it.**", rm_, fixed = TRUE) && grepl("on 2026-11-18 (merge commit `27d68c7`, 59 commits: A31 to A41, B50 to B76 and B70, the authoritative run at that merge)", rm_, fixed = TRUE) &&
+      grepl("A42 and the authoritative run B89 (port 85,477 [72,037, 102,630], cross-check -0.35%) are on `OSP-boat-count-incorporation` only", rm_, fixed = TRUE) &&
       grepl("restarted from `main` after the merge", rm_, fixed = TRUE) &&
-      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record**: Method v2.0 with A30 to A41 and the authoritative run B70.", cl, fixed = TRUE) &&
-      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and the authoritative run, B70); `main` is the method of record.", rc, fixed = TRUE) &&
-      grepl("**Last updated:** 2026-11-18 (**MERGED: pull request #8 merged `OSP-boat-count-incorporation` into `main` on 2026-11-18 (merge commit `27d68c7`", cr, fixed = TRUE) &&
+      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record as last merged**: Method v2.0 with A30 to A41 and the run B70.", cl, fixed = TRUE) &&
+      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and the authoritative run, B70); `main` is the method of record as last\n# merged. Since 2026-11-26 this branch is AHEAD of `main`: A42 and the authoritative run B89", rc, fixed = TRUE) &&
+      grepl("**MERGED: pull request #8 merged `OSP-boat-count-incorporation` into `main` on 2026-11-18 (merge commit `27d68c7`", cr, fixed = TRUE) &&
       grepl("**Branch:** `OSP-boat-count-incorporation`, restarted from `main` after [pull request #8]", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
-      grepl("**Repo:** `Coastal-Rec-Crab-BSS`. **The work is on branch `main`, which is the method of record:**", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
+      grepl("**the last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` twice", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
       grepl("| `archive/PR-8-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE) && grepl("pull request #8 on 2026-11-18, after which the branch was restarted from `main`", dr, fixed = TRUE))
   chk("B77 inventory: the workbook the merged head carried (razor-clam-dig-dates-2021-2026.xlsx, 2026-11-02) is on disk, inventoried as read by no code path, and indeed read by none",
       file.exists("04_input_files/razor-clam-dig-dates-2021-2026.xlsx") && grepl("| `razor-clam-dig-dates-2021-2026.xlsx` | none yet: read by NO code path |", ir, fixed = TRUE) &&
@@ -8386,6 +8428,556 @@ local({
       # comment lines excepted: prep_fishery_events.R and run_config.R say in comments that the per-fishery
       # razor-clam-dig-dates*.xlsx workbooks were RETIRED as sources on 2026-07-16, which is the point
       !any(grepl("razor-clam-dig-dates", grep("^\\s*#", unlist(lapply(c(list.files("03_R_functions", full.names = TRUE), list.files("01_BSS_models", pattern = "\\.Rmd$", full.names = TRUE), "run_config.R", "run_estimation.R"), readLines, warn = FALSE)), value = TRUE, invert = TRUE), fixed = TRUE)))
+})
+
+# ---------- B78 (2026-11-18): the D50 shore turnover desk comparison; D51 and D52 opened ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  ds <- "06_diagnostics/desk_shore_turnover_d50_2026-11-18.R"
+  fa <- "05_output/shore_turnover_d50_2026-11-18_factors.csv"; bd <- "05_output/shore_turnover_d50_2026-11-18_by_day.csv"
+  bs <- "05_output/shore_turnover_d50_2026-11-18_by_season.csv"; bc <- "05_output/shore_turnover_d50_2026-11-18_by_count.csv"
+  chk("B78 script: the D50 desk comparison exists, fits nothing, reads the B70 and B76 folders and carries the rule's two thresholds as written",
+      file.exists(ds) && { s <- rdf(ds); code <- paste(grep("^\\s*#", readLines(ds, warn = FALSE), invert = TRUE, value = TRUE), collapse = "\n")
+        !grepl("bss_stan_fit\\(|rstan::|sampling\\(|rmarkdown::render", code) &&
+        grepl("run = \"05_output/20261019/pooled-CPUE-2024-25\", label = \"B70\"", s, fixed = TRUE) &&
+        grepl("run = \"05_output/20261020/pooled-CPUE-season-2025-26\", label = \"B76\"", s, fixed = TRUE) &&
+        grepl("RULE_MATERIAL <- 0.03", s, fixed = TRUE) &&
+        grepl("accounts <- function(f, g) is.finite(f) & is.finite(g) & sign(f) == sign(g) & abs(f) >= abs(g) / 2", s, fixed = TRUE) })
+  if (all(file.exists(c(fa, bd, bs, bc)))) {
+    f <- utils::read.csv(fa, stringsAsFactors = FALSE); d <- utils::read.csv(bd, stringsAsFactors = FALSE); sn <- utils::read.csv(bs, stringsAsFactors = FALSE)
+    n26 <- f[f$season_window == "2025-26" & f$fit == "shore_all_gear", ]; n25 <- f[f$season_window == "2024-25" & f$fit == "shore_all_gear", ]
+    near <- function(x, y, tol = 5e-4) length(x) == 1 && is.finite(x) && abs(x - y) <= tol
+    chk("B78 identity: on every I/E day the four factors multiply to lambda / Pbar exactly, under both measures of the tally's presence, and their mean logs sum to g",
+        nrow(d) == 23 && all(abs(d$F_smooth * d$F_cover * d$F_gear_A * d$F_time_A / d$F_total - 1) < 1e-9) &&
+        all(abs(d$F_smooth * d$F_cover * d$F_gear_B * d$F_time_B / d$F_total - 1) < 1e-9) &&
+        all(abs(f$f_smooth + f$f_cover + f$f_gear_A + f$f_time_A - f$g) < 1e-9) && all(abs(f$f_smooth + f$f_cover + f$f_gear_B + f$f_time_B - f$g) < 1e-9))
+    chk("B78 table: the 2025-26 shore all-gear fit's 16 I/E days read g 0.245, f_cover 0.197 (SE 0.030), f_smooth 0.134, f_gear 0.109 and f_time -0.195 as first computed, and all but cover 0.048 (SE 0.109)",
+        nrow(n26) == 1 && n26$n_ie_days == 16 && n26$n_ie_obs_fit == 16 && near(n26$g, 0.2447) && near(n26$f_cover, 0.1971) && near(n26$f_cover_se, 0.0297) &&
+        near(n26$f_smooth, 0.1336) && near(n26$f_gear_A, 0.1092) && near(n26$f_time_A, -0.1952) && near(n26$f_gear_B, 0.0910) && near(n26$f_time_B, -0.1770) &&
+        near(n26$f_all_but_cover, 0.0476) && near(n26$f_all_but_cover_se, 0.1087))
+    chk("B78 rule: applied as written, F_cover and F_smooth ACCOUNT FOR the 2025-26 gap, F_gear and F_time do not, all four are material, and clause (1)'s proviso reads 1.115 (1.095 repaired)",
+        isTRUE(n26$accounts_cover) && isTRUE(n26$accounts_smooth) && !isTRUE(n26$accounts_gear_A) && !isTRUE(n26$accounts_time_A) && !isTRUE(n26$accounts_gear_B) && !isTRUE(n26$accounts_time_B) &&
+        isTRUE(n26$material_cover) && isTRUE(n26$material_smooth) && isTRUE(n26$material_gear_A) && isTRUE(n26$material_time_A) &&
+        near(n26$exp_f_gear_A, 1.1154) && near(n26$exp_f_gear_B, 1.0953) &&
+        # the flags are the thresholds, recomputed here
+        identical(isTRUE(n26$accounts_cover), abs(n26$f_cover) >= abs(n26$g) / 2) && identical(isTRUE(n26$accounts_gear_A), abs(n26$f_gear_A) >= abs(n26$g) / 2))
+    chk("B78 desk approximation: precision-weighting the prior and the I/E likelihood reproduces the fitted tau_bar within 0.5% on both runs; with the Float 20 share 2.521 and 2.416; the centre over the fitted value 1.096 and 1.041",
+        abs(n26$tau_bar_desk / n26$tau_bar_fit - 1) < 0.005 && abs(n25$tau_bar_desk / n25$tau_bar_fit - 1) < 0.005 &&
+        near(n26$tau_bar_fit, 2.2962) && near(n25$tau_bar_fit, 2.3802) && near(n26$prior_mu, 2.5159) && near(n25$prior_mu, 2.4771) &&
+        near(n26$tau_bar_desk_cover, 2.5208) && near(n25$tau_bar_desk_cover, 2.4164) && near(n26$tau_bar_prior_over_fit, 1.0957) && near(n25$tau_bar_prior_over_fit, 1.0407) &&
+        near(n26$tau_bar_desk_cover_over_fit, 1.0954) && near(n25$tau_bar_desk_cover_over_fit, 1.0127))
+    chk("B78 premise: at counts between 10:00 and 15:00 the Float 20 gear per present crabber is 0.983 of R_G on 2025-26 (39 counts) and 1.009 on 2024-25 (5); the two floats' gear is 1.200 and 1.213 times Float 20's on the observed pairs",
+        near(sn$F_gear_ratio_of_sums_10_to_15[sn$season == "2025-26"], 0.9832) && near(sn$F_gear_ratio_of_sums_10_to_15[sn$season == "2024-25"], 1.0088) &&
+        sn$n_10_to_15[sn$season == "2025-26"] == 39 && sn$n_10_to_15[sn$season == "2024-25"] == 5 &&
+        near(sn$two_float_ratio_all_days[sn$season == "2025-26"], 1.2004) && near(sn$two_float_ratio_all_days[sn$season == "2024-25"], 1.2129) &&
+        sn$n_f17_observed_all_days[sn$season == "2025-26"] == 324 && sn$n_f17_observed_all_days[sn$season == "2024-25"] == 175)
+  } else skp("B78 tables: the four shore_turnover_d50_2026-11-18 CSVs")
+  # what the finding rests on in the code, so a change to any of it sends the reader back to D51
+  sp <- rdf("02_stan_models/crab_bss_pooled.stan"); sg <- rdf("02_stan_models/crab_bss_gear_resolved.stan"); rc <- rdf("run_config.R"); fc <- rdf("03_R_functions/fetch_crab_data.R")
+  chk("D51 as built: both Stan programs still predict the shore I/E arrivals as lambda * L with no float term, the I/E series is WDF20 alone, the shore count is Float 20 plus Float 17-21, and ie_min_obs_shore still ships 3 (nothing changed in B78)",
+      grepl("real ie_pred = lambda_E_S[section_IE[i]][day_IE[i], 1] * L[day_IE[i]];", sp, fixed = TRUE) &&
+      grepl("real ie_pred = sum(lambda_E_S[section_IE[i]][day_IE[i], ]) * L[day_IE[i]];", sg, fixed = TRUE) &&
+      grepl("ie_shore_location = \"WDF20\",", rc, fixed = TRUE) && grepl("ie_min_obs_shore = 3,", rc, fixed = TRUE) &&
+      grepl("dock_f20 <- params$shore_dock_float20 %||% \"Westport Docks Float 20\"", fc, fixed = TRUE) &&
+      grepl("dock_f17 <- params$shore_dock_float17 %||% \"Westport Docks Float 17-21\"", fc, fixed = TRUE))
+  ief <- "04_input_files/ingress_egress.xlsx"
+  if (file.exists(ief)) {
+    w <- as.data.frame(readxl::read_excel(ief, sheet = "data")); w <- w[w$location_name == "WDF20", ]
+    num <- function(x) { x <- suppressWarnings(as.numeric(x)); x[is.na(x)] <- 0; x }
+    w <- w[order(as.character(w$date), as.numeric(w$time)), ]
+    z <- do.call(rbind, lapply(split(w, as.character(w$date)), function(x) { b <- cumsum(num(x$crabbers_on) - num(x$crabbers_off)); fl <- num(x$crabber_flow); n <- nrow(x)
+      data.frame(first = fl[1] == 0 && b[1] != 0, last = fl[n] == 0 && b[n] != 0, interior = if (n > 2) sum(fl[2:(n - 1)] != b[2:(n - 1)]) else 0L,
+                 peak_end = which.max(b) %in% c(1L, n)) }))
+    chk("D52 (ii): the I/E workbook's crabber_flow is 0 on the first interval row of 24 of the 40 WDF20 days and the last of 23 where the running balance is not; every interior row IS the running balance and no day's peak is at an end row",
+        nrow(z) == 40 && sum(z$first) == 24 && sum(z$last) == 23 && sum(z$interior) == 0 && !any(z$peak_end))
+  } else skp("D52 (ii): ingress_egress.xlsx")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md")
+  st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
+  ng <- rdf("07_documentation/NEW_SEASON_GUIDE.md"); ir <- rdf("04_input_files/README.md"); cl <- rdf("07_documentation/CLAUDE.md")
+  dg <- rdf("06_diagnostics/README.md"); orr <- rdf("05_output/README.md")
+  chk("B78 register: the row is DONE with the rule's and the script's commits, keeps the rule as written, reports the rule's verdict and the evidence beside it apart, and says what the rule got wrong",
+      grepl("| B78 | **The D50 shore turnover desk comparison: which of the two I/E readings to trust**", cr, fixed = TRUE) &&
+      grepl("**DONE 2026-11-18 (the rule `8af6e2f`, written before the per-day table was computed; the script and its tables `f2be2ff`). BY THE RULE: no single factor.", cr, fixed = TRUE) &&
+      grepl("a factor is MATERIAL at abs(f_k) >= 0.03 and ACCOUNTS FOR the gap at f_k >= g / 2 with g's sign.", cr, fixed = TRUE) &&
+      grepl("**The rule certifies neither the derivation nor the fit.**", cr, fixed = TRUE) &&
+      grepl("**BESIDE THE RULE (added after the first table was seen; evidence, not verdict).**", cr, fixed = TRUE) &&
+      grepl("**The rule's own shortcomings, on the record:**", cr, fixed = TRUE))
+  chk("B78 register: D50's shore effort half is marked examined, D51 is OPEN for Matt with options (a) to (d) and a recommendation, and D52 records the count schedule and the three smaller findings",
+      grepl("The shore EFFORT half EXAMINED 2026-11-18 (B78): the turnover difference is the fit's I/E likelihood reading low, not the derivation (D51)", cr, fixed = TRUE) &&
+      grepl("| D51 | **The shore I/E likelihood compares Float 20's arrivals with both floats' presence, so it reads the turnover about 18% low wherever it binds**", cr, fixed = TRUE) &&
+      grepl("**OPEN 2026-11-18: a decision for Matt among (a) to (d); nothing changed.", cr, fixed = TRUE) && grepl("**Recommendation: (b)**", cr, fixed = TRUE) &&
+      grepl("| D52 | **On an I/E day the gear counts follow the tally's schedule, and the fit reads them as regular counts; three smaller things the same tally showed**", cr, fixed = TRUE))
+  chk("B78 campaign and status: Section 1z.20 exists and is in the git-anchor table with both commits; the status box states the authoritative run's exposure and Tier 1 carries the decision",
+      grepl("### 1z.20 The D50 shore turnover comparison: the fit's I/E likelihood reads one float against two (2026-11-18)", vc, fixed = TRUE) &&
+      grepl("2026-11-18 (B78: the rule `8af6e2f`, the desk script and its tables `f2be2ff`,", vc, fixed = TRUE) && grepl("no fit; 1z.20)", vc, fixed = TRUE) &&   # 2026-11-19: the row now runs on to 1z.21, so the closing bar is no longer here
+      grepl("2026-11-18: Section 1z.20: the D50 shore turnover desk comparison (B78)", vc, fixed = TRUE) &&
+      grepl("> **A known exposure of this run, found 2026-11-18 (B78, D51; nothing changed).**", st, fixed = TRUE) &&
+      grepl("- **[NEW 2026-11-18, B78; D51 OPEN for Matt; D52 recorded] The shore I/E likelihood compares one float with two.**", st, fixed = TRUE))
+  chk("B78 method and guides: the method document carries the caution beside the I/E likelihood and limitation 17, the season guide says what to expect until D51 is decided, the input README and CLAUDE.md carry the workbook quirk and D51, and both folder READMEs list the script and its tables",
+      grepl("> **The shore I/E likelihood compares one float with two (D51, found 2026-11-18; open).**", md, fixed = TRUE) &&
+      grepl("**17. The shore I/E likelihood compares one float with two, and reads the turnover low wherever it binds (D51,", md, fixed = TRUE) &&
+      grepl("posterior median 2.380 [1.97, 2.89] (B89 and B70, whose shore fits are identical;", md, fixed = TRUE) &&
+      grepl("Until\nD51 is decided, expect it on any season with many I/E days", ng, fixed = TRUE) &&
+      grepl("**`crabber_flow` in `ingress_egress.xlsx` is 0 on a day's first and last interval row**", ir, fixed = TRUE) &&
+      grepl("**D51 (open since 2026-11-18, B78, a decision for Matt): the shore I/E LIKELIHOOD compares Float 20's arrivals", cl, fixed = TRUE) &&
+      grepl("- **`crabber_flow` in `ingress_egress.xlsx` is 0 on each day's first and last interval row**", cl, fixed = TRUE) &&
+      grepl("| `desk_shore_turnover_d50_2026-11-18.R` | **DESK, seconds, no MCMC** (B78, for D50 and D51).", dg, fixed = TRUE) &&
+      grepl("`shore_turnover_d50_2026-11-18_{by_day,factors,by_count,by_season}.csv` are the D50 shore turnover desk comparison", orr, fixed = TRUE))
+})
+
+# ---------- B79 (2026-11-19): the D51 decision brief, its figures, and the two measurements made for it ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  br <- "07_documentation/development_notes/D51-shore-ie-likelihood-brief-2026-11-19.md"
+  fg <- "06_diagnostics/desk_d51_brief_figures_2026-11-19.R"
+  chk("B79 brief: the D51 decision brief exists, carries no em dash, describes all four options each with its positives and its negatives, and every figure it links is on disk",
+      file.exists(br) && { b <- rdf(br)
+        imgs <- regmatches(b, gregexpr("\\]\\(figures/D51/[^)]+\\.png\\)", b))[[1]]; imgs <- sub("^\\]\\(", "", sub("\\)$", "", imgs))
+        !grepl("—", b, fixed = TRUE) && length(imgs) == 8 && all(file.exists(file.path(dirname(br), imgs))) &&
+        all(vapply(c("### Option (a): leave the model as it is, and state the bias", "### Option (b): drop the shore I/E stream from the fits",
+                     "### Option (c): put the Float 20 share into the I/E prediction", "### Option (d): observe the day's own turnover"),
+                   function(h) grepl(h, b, fixed = TRUE), logical(1))) &&
+        lengths(regmatches(b, gregexpr("**Positives**", b, fixed = TRUE))) == 4 && lengths(regmatches(b, gregexpr("**Negatives**", b, fixed = TRUE))) == 4 &&
+        grepl("**I recommend (b).**", b, fixed = TRUE) && grepl("**Where this argument could be wrong.**", b, fixed = TRUE) &&
+        grepl("**The rule certified neither reading.**", b, fixed = TRUE) })
+  chk("B79 figures: the figure script fits nothing and reads only the committed tables, the shore counts and the tally",
+      file.exists(fg) && { code <- paste(grep("^\\s*#", readLines(fg, warn = FALSE), invert = TRUE, value = TRUE), collapse = "\n")
+        !grepl("bss_stan_fit\\(|rstan::|sampling\\(|rmarkdown::render", code) && grepl("shore_turnover_d50_2026-11-18_%s.csv", code, fixed = TRUE) })
+  fa <- "05_output/shore_turnover_d50_2026-11-18_factors.csv"; bs <- "05_output/shore_turnover_d50_2026-11-18_by_season.csv"
+  if (all(file.exists(c(fa, bs)))) {
+    f <- utils::read.csv(fa, stringsAsFactors = FALSE); sn <- utils::read.csv(bs, stringsAsFactors = FALSE)
+    n26 <- f[f$season_window == "2025-26" & f$fit == "shore_all_gear", ]; n25 <- f[f$season_window == "2024-25" & f$fit == "shore_all_gear", ]
+    s26 <- sn[sn$season == "2025-26", ]; s25 <- sn[sn$season == "2024-25", ]
+    near <- function(x, y, tol = 5e-4) length(x) == 1 && is.finite(x) && abs(x - y) <= tol
+    chk("B79 option (d): the day's own turnover observed on L[d] puts tau_bar at 2.400 on B70 (ratio 1.006) and 2.595 on 2025-26 (ratio 1.127), by the same precision weighting",
+        near(n25$tau_bar_desk_own, 2.4002) && near(n26$tau_bar_desk_own, 2.5946) && near(n25$tau_bar_desk_own_over_fit, 1.0059) && near(n26$tau_bar_desk_own_over_fit, 1.1275) &&
+        near(n25$log_sd_days_pooled, 0.3441) && near(n26$log_sd_days_pooled, 0.3300))
+    chk("B79 one float or two: at the regular count hours the Float 20 gear per present crabber sits on the one-float value and more than 2 bootstrap SE above the two-float one, in both seasons",
+        near(s26$gear_per_present_10_to_15, 1.2399) && near(s26$gpp_if_tally_covered_both_floats, 1.0506, 1e-3) && near(s26$gpp_10_to_15_boot_se, 0.076, 0.004) &&
+        s26$se_above_both_floats_alternative > 2.2 && s26$se_above_both_floats_alternative < 2.8 &&
+        near(s25$gear_per_present_10_to_15, 1.2931) && near(s25$gpp_if_tally_covered_both_floats, 1.0569, 1e-3) && near(s25$gpp_10_to_15_boot_se, 0.106, 0.006) &&
+        s25$se_above_both_floats_alternative > 2.0 && s25$se_above_both_floats_alternative < 2.5 &&
+        s26$gpp_10_to_15_lo95 > s26$gpp_if_tally_covered_both_floats && s25$gpp_10_to_15_lo95 > s25$gpp_if_tally_covered_both_floats)
+  } else skp("B79 tables: the factors and by_season CSVs")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md")
+  st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); dr <- rdf("07_documentation/README.md"); dg <- rdf("06_diagnostics/README.md")
+  chk("B79 pointers: the register (B79, and D51 with option (d)'s desk value, the weakest link and the brief), the campaign addendum, the status entry and both READMEs name the brief",
+      grepl("| B79 | **The D51 decision brief, with figures; the desk comparison extended by two measurements the brief needed**", cr, fixed = TRUE) &&
+      grepl("**DONE 2026-11-19; D51 stays OPEN, the decision is Matt's**", cr, fixed = TRUE) &&
+      grepl("Desk (B79): `tau_bar` 2.400 on B70 (+0.6% on the shore all-gear fit, +0.2% on the port) and 2.595 on 2025-26 (+12.7%)", cr, fixed = TRUE) &&
+      grepl("**The weakest link (B79):**", cr, fixed = TRUE) &&
+      grepl("- **Addendum, 2026-11-19 (B79): the decision brief and two measurements made for it.**", vc, fixed = TRUE) &&
+      grepl("**The decision brief (B79, 2026-11-19) is `D51-shore-ie-likelihood-brief-2026-11-19.md`:**", st, fixed = TRUE) &&
+      grepl("| `D51-shore-ie-likelihood-brief-2026-11-19.md` | **D51, open:**", dr, fixed = TRUE) &&
+      grepl("| `desk_d51_brief_figures_2026-11-19.R` | **DESK, seconds, no MCMC** (B79).", dg, fixed = TRUE))
+})
+
+# ---------- B80 to B83, D54 and D55 (2026-11-19): the boat advisory term on a second season ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  rc <- function(f) if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE, check.names = FALSE) else NULL
+  near <- function(x, y, tol = 5e-4) length(x) == 1 && is.finite(x) && abs(x - y) <= tol
+  FITB <- "private_boat_all_gear_Dungeness_Kept"; EV <- "05_output/advisory_replication_2026-11-19_arms"
+  # D54: the committed runs themselves show the check's collapse at A39
+  blk <- function(dir) rc(file.path("05_output", dir, sprintf("loo_block_joint_%s.csv", FITB)))
+  b70 <- blk("20261019/pooled-CPUE-2024-25"); b67 <- blk("20261017/pooled-CPUE-2024-25"); b65 <- blk("20261003/pooled-CPUE-2024-25")
+  b76 <- rc(file.path("05_output", "20261020/pooled-CPUE-season-2025-26", sprintf("loo_block_trailer_%s.csv", FITB)))
+  chk("D54: since the per-day effort effect the held-out-week check is usable on 12 of 42 joint weeks of the authoritative run (38 and 39 of 42 on the two renders before it) and on 12 of 41 weeks of the 2025-26 render",
+      !is.null(b70) && !is.null(b67) && !is.null(b65) && !is.null(b76) && nrow(b70) == 42 && sum(b70$reliable) == 12 && sum(b67$reliable) == 38 && sum(b65$reliable) == 39 &&
+      nrow(b76) == 41 && sum(b76$reliable) == 12)
+  # ... and the loss follows the term fit by fit: the 2024-25 pot-closure fits (A40's floor keeps the term off) are unchanged,
+  # the 2025-26 shore pot-closure fit (term on) has no usable week, and the shore all-gear table, already weak under its weekly AR
+  # (campaign 1y.1), is down to 1 of 38
+  nrel <- function(dir, stem) { d <- rc(file.path("05_output", dir, sprintf("loo_block_%s_Dungeness_Kept.csv", stem))); if (is.null(d)) c(NA_integer_, NA_integer_) else c(sum(d$reliable), nrow(d)) }
+  R65 <- "20261003/pooled-CPUE-2024-25"; R67 <- "20261017/pooled-CPUE-2024-25"; R70 <- "20261019/pooled-CPUE-2024-25"; R76 <- "20261020/pooled-CPUE-season-2025-26"
+  chk("D54: the loss follows the term fit by fit: shore all-gear 15, 10, 1 of 38 weeks on B65, B67, B70 and 0 of 40 on B76; the 2024-25 pot-closure fits (term off) unchanged at shore 8, 9, 9 and boat 8, 8, 8 of 11; the 2025-26 shore pot-closure fit (term on) 0 of 11",
+      identical(nrel(R65, "gear_shore_all_gear"), c(15L, 38L)) && identical(nrel(R67, "gear_shore_all_gear"), c(10L, 38L)) && identical(nrel(R70, "gear_shore_all_gear"), c(1L, 38L)) &&
+      identical(nrel(R76, "gear_shore_all_gear"), c(0L, 40L)) && identical(nrel(R76, "gear_shore_ring_net_only"), c(0L, 11L)) &&
+      identical(nrel(R65, "gear_shore_ring_net_only"), c(8L, 11L)) && identical(nrel(R67, "gear_shore_ring_net_only"), c(9L, 11L)) && identical(nrel(R70, "gear_shore_ring_net_only"), c(9L, 11L)) &&
+      all(vapply(c(R65, R67, R70), function(r) identical(nrel(r, "joint_private_boat_ring_net_only"), c(8L, 11L)), logical(1))))
+  chk("D54: the register and the brief say the loss follows the term and that the shore all-gear table was weak before it",
+      grepl("The loss follows the term fit by fit", rdf("07_documentation/development_notes/CHANGE_REGISTER.md"), fixed = TRUE) &&
+      grepl("15 of 38 on B65, 10 of 38 on B67", rdf("07_documentation/development_notes/CHANGE_REGISTER.md"), fixed = TRUE) &&
+      grepl("its table was mostly unusable before the per-day effect too", rdf("07_documentation/development_notes/A30-advisory-term-brief-2026-11-19.md"), fixed = TRUE))
+  # R3a's preconditions and the repair, arm by arm
+  arms <- c("S26-const", "S26-off", "S26-split", "S25-const", "S25-split", "S25-off")
+  ck <- lapply(arms, function(a) rc(file.path(EV, a, "blockint_checks.csv"))); names(ck) <- arms
+  if (!any(vapply(ck, is.null, logical(1)))) {
+    k <- do.call(rbind, ck)
+    chk("B80 R3a preconditions: on all six arms the script reproduces the fit's own trailer likelihood to 1e-6 and doubling the quadrature grid moves no week by 0.01 nats; the cached fit is the arm's (pointwise lpd) and the conditional table is the driver's",
+        nrow(k) == 6 && all(as.logical(k$precondition_i)) && all(as.logical(k$precondition_ii)) && all(k$conditional_loglik_max_abs_gap < 1e-9) &&
+        all(k$grid_doubling_max_abs_elpd_gap < 1e-9) && all(k$pointwise_lpd_max_abs_gap < 5e-4) && all(k$conditional_block_table_max_abs_gap < 1e-9) && all(k$n_draws == 10000))
+    chk("B80 the repair restores the check: at least 88% of weeks usable on every arm with the day deviation integrated out (37 to 41), at most a third of them as the pipeline computes it (7 to 14)",
+        all(k$reliable_integrated / k$weeks >= 0.88) && all(k$reliable_conditional / k$weeks <= 1 / 3) && min(k$reliable_integrated) == 37 && max(k$reliable_conditional) == 14)
+  } else skp("B80 R3a: the six arms' blockint_checks.csv")
+  # B81
+  cs <- rc("05_output/advisory_replication_2026-11-19_crab_share.csv")
+  if (!is.null(cs)) {
+    ma <- cs[grepl("^Ma", cs$model) & cs$n_basis == "schedule minimum", ]; mb <- cs[grepl("^Mb", cs$model) & cs$n_basis == "schedule minimum", ]
+    mb2 <- cs[grepl("^Mb", cs$model) & cs$n_basis == "every boat sampled", ]
+    chk("B81 (R9): on 115 OSP days after the pot opening, 25 advisory, the crab-only share is 29.1% against 11.8% (odds ratio 2.82 [1.55, 5.15]) and beyond the day's volume there is no differential (1.21 [0.70, 2.08]; 1.04 at the other bound of D2)",
+        near(ma$days, 115) && near(ma$advisory_days, 25) && near(ma$share_advisory_days, 0.2914, 1e-3) && near(ma$share_other_days, 0.1178, 1e-3) &&
+        near(ma$odds_ratio, 2.82, 0.01) && near(ma$or_lo95, 1.55, 0.01) && near(ma$or_hi95, 5.15, 0.01) &&
+        near(mb$odds_ratio, 1.21, 0.01) && mb$lo95 < 0 && mb$hi95 > 0 && near(mb2$odds_ratio, 1.04, 0.01) && mb2$lo95 < 0 && mb2$hi95 > 0 &&
+        grepl("no differential beyond volume", mb$reading, fixed = TRUE) && near(mb$log_volume_coef, -0.851, 2e-3))
+  } else skp("B81: the crab-share table")
+  # B82
+  fc <- rc("05_output/advisory_replication_2026-11-19_fleet_composition.csv")
+  if (!is.null(fc)) {
+    g <- function(q) fc[grepl(q, fc$quantity, fixed = TRUE), ][1, ]
+    f1 <- g("per unit of crabbing share"); wr <- g("winter minus rest"); orr <- g("implied odds ratio"); cb <- g("exp(b_crab)"); ob <- g("exp(b_other)")
+    fw <- g("held-out log score, F minus W"); aic <- g("AIC, W minus F")
+    chk("B82 (R10): the advisory effect weakens with the crabbing share (+1.39 [0.37, 2.42]); the boundary and the share cannot be told apart (AIC -4.1 for the boundary, held-out -4.5 at 0.9 SE); the mixture puts crabbing boats at 0.43 and other boats at 0.12, odds ratio 3.71 [1.06, 12.96]",
+        near(f1$estimate, 1.394, 2e-3) && f1$lo95 > 0 && near(wr$estimate, 1.007, 2e-3) && near(wr$se, 0.294, 2e-3) &&
+        near(aic$estimate, -4.09, 0.02) && near(fw$estimate, -4.51, 0.02) && abs(fw$estimate / fw$se) < 2 &&
+        near(cb$estimate, 0.428, 2e-3) && near(ob$estimate, 0.115, 2e-3) && near(orr$estimate, 3.71, 0.01) && orr$lo95 > 1 && grepl("AGREEMENT", orr$note, fixed = TRUE))
+  } else skp("B82: the fleet-composition table")
+  for (sc in c("desk_advisory_block_cv_2026-11-19.R", "desk_advisory_crab_share_2026-11-19.R", "desk_advisory_fleet_composition_2026-11-19.R", "desk_advisory_transfer_2026-11-19.R")) {
+    f <- file.path("06_diagnostics", sc)
+    chk(sprintf("B80 to B82: %s samples nothing (no Stan fit, no driver render)", sc),
+        file.exists(f) && { code <- paste(grep("^\\s*#", readLines(f, warn = FALSE), invert = TRUE, value = TRUE), collapse = "\n")
+          !grepl("bss_stan_fit\\(|rstan::sampling|rstan::stan\\(|sampling\\(|rmarkdown::render", code) })
+  }
+  # B83: the acceptance test of the repaired check
+  xr <- rc("05_output/advisory_replication_2026-11-19_exact_refit.csv")
+  if (!is.null(xr)) {
+    chk("B83 (R11): the repaired check is within 0.25 nats of an exact refit on both weeks its rule selects, the largest Pareto k (2026-W19, 0.69) and the median (2025-W51, 0.28); the gaps are -0.022 and +0.020, both refits read",
+        nrow(xr) == 2 && identical(xr$week, c("2026-W19", "2025-W51")) && all(xr$stage == "S26-const") && all(as.logical(xr$refit_read)) && all(as.logical(xr$accepted)) &&
+        near(xr$gap[1], -0.0224, 2e-3) && near(xr$gap[2], 0.0203, 2e-3) && all(abs(xr$gap) <= 0.25) && near(xr$pareto_k_integrated[1], 0.694, 2e-3) && all(xr$refit_divergent_fraction == 0) &&
+        all(xr$refit_rhat_E_sum < 1.01))
+    rr <- "06_diagnostics/run_block_cv_exact_refit_2026-11-19.R"
+    chk("B83: the exact-refit runner ships DRY_RUN TRUE, samples only under --go, and takes its weeks from the committed integrated table by rule",
+        file.exists(rr) && { t <- paste(readLines(rr, warn = FALSE), collapse = "\n")
+          grepl("\nDRY_RUN <- TRUE", t, fixed = TRUE) && grepl("if (\"--go\" %in% .args", t, fixed = TRUE) && grepl("ok$block[nrow(ok)], ok$block[ceiling(nrow(ok) / 2)]", t, fixed = TRUE) })
+  } else skp("B83: the exact-refit table")
+  # B80: the six arms, the rule's readings, and the brief
+  ar <- rc("05_output/advisory_replication_2026-11-19_arms.csv"); vd <- rc("05_output/advisory_replication_2026-11-19_verdicts.csv")
+  bi <- rc("05_output/advisory_replication_2026-11-19_blockint.csv"); tr <- rc("05_output/advisory_replication_2026-11-19_transfer.csv")
+  if (!is.null(ar) && !is.null(vd) && !is.null(bi)) {
+    a <- function(st, col) ar[[col]][ar$stage == st]
+    chk("B80 R1 and the platform: six arms, all eligible, every boat all-gear fit monthly; the shipped configuration reads the authoritative total on 2024-25 (35,462 boat all-gear, port 86,497) and B76's on 2025-26 (21,045; 45,233)",
+        nrow(ar) == 6 && all(as.logical(ar$eligible)) && all(ar$boat_all_gear_ar == "monthly") && all(ar$n_fits == ifelse(grepl("^S25", ar$stage), 4, 3)) &&
+        near(a("S25-const", "boat_all_gear_catch"), 35462.04, 0.5) && near(a("S25-const", "port_total"), 86496.54, 0.5) &&
+        near(a("S26-const", "boat_all_gear_catch"), 21045.35, 0.5) && near(a("S26-const", "port_total"), 45233.03, 0.5) &&
+        near(a("S25-const", "b_const"), -1.1455, 1e-3) && near(a("S26-const", "b_const"), -1.3207, 1e-3))
+    b <- function(sn, pair, tab, stream, ws = "all weeks") bi[bi$season == sn & bi$pair == pair & grepl(tab, bi$table) & bi$stream == stream & bi$week_set == ws, ]
+    r26 <- b("2025-26", "const - off", "integrated", "trailer"); r25 <- b("2024-25", "const - off", "integrated", "joint")
+    c26 <- b("2025-26", "const - off", "conditional", "trailer"); c25 <- b("2024-25", "const - off", "conditional", "joint")
+    chk("B80 R3 and R3a: as the pipeline computes it the held-out-week comparison is not evaluable on either season (7 of 41, 9 of 42 weeks); with the day deviation integrated out the term gains +17.4 nats at 2.6 SE on 2025-26 and +24.3 at 3.0 SE on 2024-25, both evaluable, both PASS",
+        nrow(r26) == 1 && nrow(r25) == 1 && !as.logical(c26$evaluable) && !as.logical(c25$evaluable) && c26$n_used == 7 && c25$n_used == 9 &&
+        as.logical(r26$evaluable) && as.logical(r25$evaluable) && near(r26$diff, 17.42, 0.02) && near(r26$ratio, 2.62, 0.02) && r26$n_used == 39 &&
+        near(r25$diff, 24.33, 0.05) && near(r25$ratio, 3.05, 0.02) && r25$n_used == 37 &&
+        sum(grepl("^R3a", vd$criterion) & vd$verdict == "PASS") == 2 && sum(grepl("^R3 const", vd$criterion) & vd$verdict == "REVIEW") == 2)
+    w26 <- b("2025-26", "const - off", "integrated", "trailer", "winter weeks (December to February)"); w25 <- b("2024-25", "const - off", "integrated", "joint", "winter weeks (December to February)")
+    s26 <- b("2025-26", "split - const", "integrated", "trailer"); s25 <- b("2024-25", "split - const", "integrated", "joint")
+    chk("B80: the winter weeks register nothing on either season (below 1 SE), and the split predicts held-out weeks no better than the constant (below 0.5 SE on both)",
+        abs(w26$ratio) < 1 && abs(w25$ratio) < 1 && w26$n_weeks == 13 && w25$n_weeks == 13 && abs(s26$ratio) < 0.5 && abs(s25$ratio) < 0.5)
+    r5 <- vd[grepl("^R5", vd$criterion), ]; r4 <- vd[grepl("^R4", vd$criterion), ]
+    chk("B80 R4 and R5: branch (b) on 2025-26 (winter -0.80, rest -1.56) and (a) on 2024-25 (winter -0.64 [-1.31, +0.02]); over the two seasons winter minus rest +0.67 at 2.5 SE, ESTABLISHED, the winter the smaller reduction",
+        near(a("S26-split", "b_winter"), -0.7957, 2e-3) && near(a("S26-split", "b_rest"), -1.5570, 2e-3) && near(a("S25-split", "b_winter"), -0.6381, 2e-3) &&
+        a("S25-split", "b_winter_hi") > 0 && a("S26-split", "b_winter_hi") < 0 && nrow(r5) == 1 && grepl("+0.67 (SE 0.27, z +2.53)", r5$observed, fixed = TRUE) &&
+        grepl("ESTABLISHED over the two seasons: the winter effect is the smaller reduction", r5$why, fixed = TRUE) &&
+        any(grepl("^\\(b\\)", r4$why[r4$stage == "S26-split"])) && any(grepl("^\\(a\\)", r4$why[r4$stage == "S25-split"])))
+    chk("B80 R7: on the authoritative season the term is worth +0.7% on the boat all-gear catch and the split moves the port by +0.1%; on 2025-26 the arm without the term is 9.4% higher",
+        near(a("S25-const", "boat_all_gear_catch") / a("S25-off", "boat_all_gear_catch"), 1.0072, 5e-4) && near(a("S25-split", "port_total") / a("S25-const", "port_total"), 1.0007, 3e-4) &&
+        near(a("S26-off", "boat_all_gear_catch") / a("S26-const", "boat_all_gear_catch"), 1.0939, 5e-4) && near(a("S25-split", "boat_winter_months_catch"), 4668, 1) && near(a("S25-off", "boat_winter_months_catch"), 4306, 1))
+    cal <- function(st, cls) { x <- rc(file.path(EV, st, "trailer_calibration.csv")); x[x$day_class == cls, ] }
+    chk("B80: without the term the model credits advisory days with 2.6 to 2.9 times the trailers counted on them, on both seasons (the 95% intervals exclude 2); with it, 0.9 to 1.3",
+        cal("S25-off", "advisory days")$ratio_lo95 > 2 && cal("S26-off", "advisory days")$ratio_lo95 > 2 && near(cal("S25-off", "advisory days")$median_over_observed, 2.64, 0.02) &&
+        near(cal("S26-off", "advisory days")$median_over_observed, 2.84, 0.02) && near(cal("S25-const", "advisory days")$median_over_observed, 1.23, 0.02) &&
+        near(cal("S26-const", "advisory days")$median_over_observed, 0.91, 0.02))
+    wi <- rc(file.path(EV, "S25-const", "boat_reporting_whatif.csv"))
+    chk("D55: carrying a sampled boat day's fitted deviation into its effort would read the authoritative boat all-gear catch 1.2% lower (2.2% on the days with no OSP count), from the same fit",
+        nrow(wi) == 3 && near(wi$expected_catch_median[1], 35462.04, 0.5) && near(wi$catch_over_reported[2], 0.9875, 1e-3) && near(wi$catch_over_reported[3], 0.9781, 1e-3) && wi$days_carrying_a_deviation[3] == 92)
+  } else skp("B80: the arms, verdicts and blockint tables")
+  if (!is.null(tr)) { x <- tr[tr$target == "2025-26" & tr$source == "2024-25" & tr$comparison == "TC - M0" & tr$weeks == "all weeks", ]
+    chk("B80 R2: the 2024-25 coefficient carried to 2025-26 gains 36.6 nats on that season's held-out weeks at 4.5 paired SE",
+        nrow(x) == 1 && near(x$diff, 36.58, 0.02) && near(x$ratio, 4.52, 0.02)) } else skp("B80 R2: the transfer table")
+  br <- "07_documentation/development_notes/A30-advisory-term-brief-2026-11-19.md"; dx <- sub("\\.md$", ".docx", br)
+  chk("B80 brief: the advisory term brief exists as markdown and as a Word file, carries no em dash, links ten figures that are on disk, and describes four options each with positives and negatives and a recommendation with what would overturn it",
+      file.exists(br) && file.exists(dx) && file.info(dx)$size > 5e5 && { t <- rdf(br)
+        imgs <- regmatches(t, gregexpr("\\]\\(figures/A30/[^)]+\\.png\\)", t))[[1]]; imgs <- sub("^\\]\\(", "", sub("\\)$", "", imgs))
+        !grepl("—", t, fixed = TRUE) && length(imgs) == 10 && all(file.exists(file.path(dirname(br), imgs))) &&
+        all(vapply(c("#### Option (a): keep one coefficient for the season (the shipped term)", "#### Option (b): adopt the winter split (two free coefficients)",
+                     "#### Option (c): a fleet-composition form", "#### Option (d): keep (a) now and set the conditions for reopening"), function(h) grepl(h, t, fixed = TRUE), logical(1))) &&
+        lengths(regmatches(t, gregexpr("**Positives**", t, fixed = TRUE))) == 4 && lengths(regmatches(t, gregexpr("**Negatives**", t, fixed = TRUE))) == 4 &&
+        grepl("**I recommend (a) with (d)'s conditions for D32, closing D31, and repairing the check (D54).**", t, fixed = TRUE) && grepl("**Where this could be wrong.**", t, fixed = TRUE) &&
+        grepl("**Three things I got wrong, and what each cost.**", t, fixed = TRUE) && grepl("No 2025-26 figure in this brief is an estimate", t, fixed = TRUE) })
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md")
+  st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
+  dr <- rdf("07_documentation/README.md"); dg <- rdf("06_diagnostics/README.md"); orr <- rdf("05_output/README.md"); cl <- rdf("07_documentation/CLAUDE.md")
+  chk("B80 to B83 pointers: the register (B80 DONE with R3a, B81, B82, B83, D31 answered, D32 re-asked, D54 and D55 open, the two defect rows), the campaign's Section 1z.21 and anchor, the status entry, the method document, the READMEs and the project guidance",
+      grepl("| B80 | **The boat advisory term on a second season", cr, fixed = TRUE) && grepl("**DONE 2026-11-19. The rule `af9e2b7`, written before any measurement; its addendum R3a `e4f88f8`", cr, fixed = TRUE) &&
+      grepl("| B81 | **Do crabbing boats respond to an advisory as the fleet does?", cr, fixed = TRUE) && grepl("| B82 | **Is the winter a boundary or a fleet?", cr, fixed = TRUE) &&
+      grepl("| B83 | **The acceptance test of the repaired held-out-week check", cr, fixed = TRUE) && grepl("ACCEPTED on both weeks", cr, fixed = TRUE) &&
+      grepl("**ANSWERED 2026-11-19 on a second season (B80; the decision to close is Matt's).", cr, fixed = TRUE) && grepl("**RE-ASKED ON A SECOND SEASON 2026-11-19 (B80, B82); OPEN as a decision for Matt", cr, fixed = TRUE) &&
+      grepl("| D54 | **Since the per-day effort effect (A39) the held-out-week block CV cannot be evaluated on a fit that carries the term**", cr, fixed = TRUE) &&
+      grepl("| D55 | **On a boat day with no OSP count the per-day effect's premise does not hold", cr, fixed = TRUE) &&
+      grepl("| 2026-11-19 | the B80 runner's eligibility reading (R1) took every row of `convergence_report.csv` as a fit", cr, fixed = TRUE) &&
+      grepl("| 2026-11-19 | B80's rule (`af9e2b7`) stated R3's expectation, PASS on 2024-25, from the 2026-09-26 block CV without opening", cr, fixed = TRUE) &&
+      grepl("### 1z.21 The boat advisory term on a second season: it carries; the winter is weaker; the held-out-week check had stopped working (2026-11-19)", vc, fixed = TRUE) &&
+      grepl("the arms' run folders and fits scratch only; 1z.21)", vc, fixed = TRUE) &&
+      grepl("- **[NEW 2026-11-19, B80 to B83; D31 answered, D32 and D30 narrowed, D54 and D55 OPENED; the decisions are Matt's] The boat advisory term on a second season.**", st, fixed = TRUE) &&
+      grepl("**13. The advisory term is one coefficient for the season, and the winter effect is smaller.**", md, fixed = TRUE) && grepl("**On a second season (2026-11-19, B80 to B83;", md, fixed = TRUE) &&
+      grepl("| `loo_block_*` | does the model predict a week of effort counts it has not seen", md, fixed = TRUE) && grepl("- **2026-11-19.** B80 to B83: the boat advisory term on a second season", md, fixed = TRUE) &&
+      grepl("| `A30-advisory-term-brief-2026-11-19.docx` (source `A30-advisory-term-brief-2026-11-19.md`) | **D32, open with Matt (D31, D54 and D55, which the brief also raised, were closed on 2026-11-25 and 2026-11-26):**", dr, fixed = TRUE) &&
+      grepl("| `desk_advisory_block_cv_2026-11-19.R` | **DESK, minutes, no MCMC**", dg, fixed = TRUE) && grepl("| `run_block_cv_exact_refit_2026-11-19.R` | **LIVE.**", dg, fixed = TRUE) &&
+      grepl("| `desk_advisory_crab_share_2026-11-19.R` | **DESK, seconds, no MCMC**", dg, fixed = TRUE) && grepl("| `desk_advisory_fleet_composition_2026-11-19.R` | **DESK, a minute, no MCMC**", dg, fixed = TRUE) &&
+      grepl("`advisory_replication_2026-11-19_{arms,pairs,monthly,verdicts}.csv` are the six renders of the same item", orr, fixed = TRUE) &&
+      # 2026-11-25 (B85): D54 closed, the guidance bullet rewritten
+      grepl("**The held-out-week check (`loo_block_*`) is day-integrated on a fit that carries the per-day effort effect (D54, closed 2026-11-25, B85).**", cl, fixed = TRUE))
+})
+
+# ---------- B84 to B88, D53 to D56, D31 closed (2026-11-25) ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  rc <- function(f) if (file.exists(f)) utils::read.csv(f, stringsAsFactors = FALSE, check.names = FALSE) else NULL
+  near <- function(x, y, tol = 5e-4) length(x) == 1 && is.finite(x) && abs(x - y) <= tol
+  sp <- rdf("02_stan_models/crab_bss_pooled.stan"); sg <- rdf("02_stan_models/crab_bss_gear_resolved.stan")
+  # D53 / B84: no declaration in the removed form, the indicator renamed, the proof table
+  # a declaration TYPE<...>[...] NAME[DIMS]; one per line; it finds all 50 in the pooled program before B84
+  old_decl <- "^\\s*(int|real|vector|row_vector|matrix|simplex|ordered|positive_ordered|cov_matrix|corr_matrix|cholesky_factor_corr|cholesky_factor_cov|unit_vector)(<[^;>]*>)?(\\[[^\\]]*\\])?\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\[[^\\]]*\\]\\s*(;|=)"
+  chk("B84 (D53): neither Stan program declares an array in the form Stan 2.33 removed; both carry array[D] int<lower=1> period",
+      !any(grepl(old_decl, strsplit(sp, "\n")[[1]], perl = TRUE)) && !any(grepl(old_decl, strsplit(sg, "\n")[[1]], perl = TRUE)) &&
+      grepl("array[D] int<lower=1> period;", sp, fixed = TRUE) && grepl("array[D] int<lower=1> period;", sg, fixed = TRUE))
+  chk("B84 (D53): the A36 Sunday indicator is the data variable sunday in both programs and both preps, and no program names a variable sun (Stan 2.39 renames it)",
+      grepl("vector<lower=0,upper=1>[D] sunday;", sp, fixed = TRUE) && grepl("vector<lower=0,upper=1>[D] sunday;", sg, fixed = TRUE) &&
+      !grepl("(?<![A-Za-z0-9_])sun(?![A-Za-z0-9_])", sub("//.*", "", gsub("//[^\n]*", "", sp)), perl = TRUE) &&
+      !grepl("(?<![A-Za-z0-9_])sun(?![A-Za-z0-9_])", gsub("//[^\n]*", "", sg), perl = TRUE) &&
+      grepl("sunday_split=.sun_split, sunday=.sun,", rdf("03_R_functions/prep_bss_crab_pooled.R"), fixed = TRUE) &&
+      grepl("sunday_split=.sun_split, sunday=.sun,", rdf("03_R_functions/prep_bss_crab_gear.R"), fixed = TRUE) &&
+      grepl('g("sunday", g("sun", 0))', rdf("03_R_functions/model_diagnostics.R"), fixed = TRUE))
+  sx <- rc("05_output/stan_array_syntax_2026-11-25.csv")
+  chk("B84 (D53): the proof table is ACCEPTED on both programs, clauses 1 to 4b all pass, parsers 2.32.2 and 2.39.0",
+      !is.null(sx) && all(sx$verdict == "ACCEPTED") && all(c("1", "2", "3", "4", "4b") %in% sx$clause) &&
+      all(as.logical(sx$pass[sx$clause %in% c("1", "2", "3", "4", "4b")])) && setequal(unique(sx$program), c("pooled", "gear_resolved")) &&
+      all(sx$parser_232 == "stanc3 v2.32.2") && all(sx$parser_239 == "stanc3 v2.39.0"))
+  # D54 / B85: the library writes the day-integrated table; the saved draws carry the effect
+  bcv <- rdf("03_R_functions/bss_block_cv.R")
+  chk("B85 (D54): write_block_cv_diagnostics() builds the day-integrated streams on a fit with the effect, keeps the conditional ones as loo_blockcond_, and writes blockcv_checks_",
+      grepl("bss_block_day_streams(dr, stan_data, ev)", bcv, fixed = TRUE) && grepl('sprintf("%scond_%s_%s.csv", prefix, sn, label)', bcv, fixed = TRUE) &&
+      grepl('sprintf("blockcv_checks_%s.csv", label)', bcv, fixed = TRUE) && grepl(".sbd_pars", rdf("03_R_functions/save_bss_ppc_draws.R"), fixed = TRUE) &&
+      grepl('"theta_C", "sigma_uE", "uE_raw")', rdf("03_R_functions/save_bss_ppc_draws.R"), fixed = TRUE))
+  source("03_R_functions/bss_block_cv.R", local = TRUE)
+  chk("B85 (D54): the day integral at a vanishing sigma is the conditional likelihood at the level, and two counts of one day share one integral",
+      { mu0 <- matrix(c(3, 5, 4), nrow = 1); y <- c(2L, 6L, 4L); ed <- c(1L, 1L, 2L)
+        a <- bss_block_integrate_days(mu0, y, ed, sig = 1e-8, size = 7)
+        b <- c(sum(dnbinom(y[1:2], mu = mu0[1:2], size = 7, log = TRUE)), dnbinom(y[3], mu = mu0[3], size = 7, log = TRUE))
+        ncol(a$fine) == 2 && max(abs(a$fine[1, ] - b)) < 1e-6 && max(abs(a$coarse[1, ] - b)) < 1e-6 })
+  chk("B85 (D54): bss_effort_loglik() carries the day factor when the draws hold sigma_uE and uE_raw, and not otherwise",
+      { lam <- array(c(4, 6), dim = c(1, 1, 2, 1)); sdat <- list(D = 2L, S = 1L, G = 1L, T_n = 2L, T_I = c(3L, 7L), day_T = 1:2, section_T = c(1L, 1L), effort_day_effect = 1L, Eday_T = 1:2)
+        dw <- list(lambda_E_S = lam, R_G_boat = 1, r_E = 5, sigma_uE = 0.4, uE_raw = matrix(c(1, -1), nrow = 1))
+        l1 <- bss_effort_loglik(dw, sdat, "trailer")$ll; l0 <- bss_effort_loglik(dw[c("lambda_E_S", "R_G_boat", "r_E")], sdat, "trailer")$ll
+        f <- exp(0.4 * c(1, -1) - 0.08)
+        max(abs(l1 - dnbinom(c(3, 7), mu = c(4, 6) * f, size = 5, log = TRUE))) < 1e-12 && max(abs(l0 - dnbinom(c(3, 7), mu = c(4, 6), size = 5, log = TRUE))) < 1e-12 })
+  ac <- rc("05_output/block_cv_integrated_acceptance_2026-11-25.csv")
+  chk("B85 (D54): the acceptance is ACCEPTED, every judged row passing, clauses a to e present; the shore reported (25 of 38, 17 of 40, 9 of 11)",
+      !is.null(ac) && all(ac$verdict == "ACCEPTED") && all(as.logical(ac$pass[!is.na(ac$pass)])) && all(c("a", "b", "c", "d", "e") %in% ac$clause) &&
+      sum(!is.na(ac$pass)) == 49 && any(grepl("1 conditional, 25 integrated of 38", ac$observed, fixed = TRUE)) &&
+      any(grepl("0 conditional, 17 integrated of 40", ac$observed, fixed = TRUE)) && any(grepl("0 conditional, 9 integrated of 11", ac$observed, fixed = TRUE)))
+  # D55 / B86: the test, the switch
+  bd <- rc("05_output/boat_day_deviation_osp_2026-11-25.csv")
+  chk("B86 (D55): on the 51 days with both counts the trailer deviation predicts OSP's boat total with slope 0.93 [0.73, 1.12]; carrying beats the level by 0.43",
+      !is.null(bd) && bd$days[1] == 51 && near(bd$slope[1], 0.926, 5e-4) && near(bd$lo95[1], 0.730, 5e-4) && near(bd$hi95[1], 1.123, 5e-4) &&
+      grepl("mostly real boat effort", bd$reading[1], fixed = TRUE) && near(bd$slope[5], -0.430, 5e-4))
+  rcf <- rdf("run_config.R")
+  chk("B86 / A42 / B89 (D55): A42 adopted by Matt and its render B89 accepted as the authoritative run (a one-time exception), so run_config ships boat_day_effect_reporting = \"carry_without_osp\"; bss_boat_day_carry() maps level to 0, carry_without_osp to 1 and stops on anything else",
+      grepl('boat_day_effect_reporting = "carry_without_osp",   # A42, the authoritative run B89', rcf, fixed = TRUE) && grepl("| A42 | **A SAMPLED TRAILER DAY WITHOUT AN OSP COUNT CARRIES ITS OWN DEVIATION", rdf("07_documentation/development_notes/CHANGE_REGISTER.md"), fixed = TRUE) &&
+      { source("03_R_functions/bss_effort_spec.R", local = TRUE)
+        identical(bss_boat_day_carry(list()), 0L) && identical(bss_boat_day_carry(list(boat_day_effect_reporting = "level")), 0L) &&
+        identical(bss_boat_day_carry(list(boat_day_effect_reporting = "carry_without_osp")), 1L) &&
+        inherits(try(bss_boat_day_carry(list(boat_day_effect_reporting = "carry")), silent = TRUE), "try-error") } &&
+      grepl("boat_day_carry = bss_boat_day_carry(params),", rdf("03_R_functions/prep_bss_crab_pooled.R"), fixed = TRUE) &&
+      grepl("boat_day_carry = bss_boat_day_carry(params),", rdf("03_R_functions/prep_bss_crab_gear.R"), fixed = TRUE))
+  chk("B86 (D55): both programs declare boat_day_carry and add only the sampled trailer days without an OSP count to eday_of_day, under the flag and the effect",
+      all(vapply(list(sp, sg), function(t) grepl("int<lower=0, upper=1> boat_day_carry;", t, fixed = TRUE) &&
+        grepl("if (boat_day_carry == 1 && effort_day_effect == 1) {", t, fixed = TRUE) &&
+        grepl("if (eday_of_day[day_T[i]] == 0 && osp_on_day[day_T[i]] == 0) eday_of_day[day_T[i]] = Eday_T[i];", t, fixed = TRUE), logical(1))))
+  fs <- rc("05_output/boat_day_carry_gq_2026-11-25_fixed_share.csv")
+  chk("B86: the switch's first form replays the authoritative fit exactly (off to 1e-9, on the what-if 34,686, no OSP day moved)",
+      !is.null(fs) && all(fs$verdict == "ACCEPTED") && all(as.logical(fs$pass)) && near(fs$value[3], 34686.44, 0.01))
+  # D56 / B87, B88
+  b87 <- rc("05_output/crab_share_day_volume_2026-11-25.csv"); b88 <- rc("05_output/crab_share_boat_weighted_osp_2026-11-25.csv")
+  chk("B87 (D56): the share integrated over the day volume prices the boat all-gear catch at -10.2% (31,851), -3.5% at 0.5, -9.5% at 0.82",
+      !is.null(b87) && near(b87$boat_catch_median[1], 35462, 1) && near(b87$change_pct[2], -10.18, 0.01) && near(b87$boat_catch_median[2], 31851, 1) &&
+      near(b87$change_pct[3], -3.46, 0.01) && near(b87$change_pct[4], -9.51, 0.01) && grepl("D56 is opened as an open item that moves the number", b87$reading[2], fixed = TRUE))
+  chk("B88 (D56): over the 115 OSP days the share the totals apply is 1.18 [0.92, 1.55] times OSP's boat-weighted crab-only share: not confirmed",
+      !is.null(b88) && { a <- b88[b88$month == "all", ]; a$osp_days == 115 && near(a$ratio_median, 1.18, 0.005) && near(a$ratio_lo95, 0.917, 0.005) &&
+        near(a$ratio_hi95, 1.55, 0.01) && grepl("do not show the excess", a$reading, fixed = TRUE) })
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md")
+  st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
+  dg <- rdf("06_diagnostics/README.md"); orr <- rdf("05_output/README.md"); cl <- rdf("07_documentation/CLAUDE.md")
+  chk("B84 to B88 pointers: the register (B84 to B88, D53 and D54 CLOSED, D55 evidence and switch, D56 open, D31 CLOSED by Matt), campaign 1z.22 and its anchor, the status entry, limitation 18, the READMEs and the guidance",
+      all(vapply(c("| B84 |", "| B85 |", "| B86 |", "| B87 |", "| B88 |", "| D56 |"), function(x) grepl(x, cr, fixed = TRUE), logical(1))) &&
+      grepl("| **CLOSED 2026-11-25 (B84):", cr, fixed = TRUE) && grepl("| **CLOSED 2026-11-25 (B85):", cr, fixed = TRUE) &&
+      grepl("| **CLOSED 2026-11-26: ADOPTED (A42) and in the authoritative run B89, which Matt accepted as a one-time exception", cr, fixed = TRUE) && grepl("**WAITING FOR OSP'S 2025-26 RECORD (Matt, 2026-11-25:", cr, fixed = TRUE) &&
+      grepl("| **CLOSED 2026-11-25 (Matt: \"close as answered, with the limits in Section 6.2\" of the A30 brief).**", cr, fixed = TRUE) &&
+      grepl("### 1z.22 D53, D54 and D55 addressed; D56 opened", vc, fixed = TRUE) && grepl("no authoritative fit; 1z.22); 2026-11-25 (A42:", vc, fixed = TRUE) &&
+      grepl("- **[NEW 2026-11-25, B86 to B88; D55 evidence in and switch built, D56 OPENED; both decisions are Matt's] What a boat day is credited with.**", st, fixed = TRUE) &&
+      grepl("**18. The crabbing share is applied at the model's day volume, not weighted over the real day-to-day volume (D56", md, fixed = TRUE) &&
+      grepl("- **2026-11-25.** B84 to B88 (campaign 1z.22).", md, fixed = TRUE) &&
+      all(vapply(c("desk_stan_array_syntax_2026-11-25.R", "desk_block_cv_integrated_acceptance_2026-11-25.R", "desk_boat_day_deviation_osp_2026-11-25.R",
+                   "desk_boat_day_carry_gq_2026-11-25.R", "desk_crab_share_day_volume_2026-11-25.R", "desk_crab_share_boat_weighted_osp_2026-11-25.R"),
+                 function(f) grepl(sprintf("| `%s` |", f), dg, fixed = TRUE) && file.exists(file.path("06_diagnostics", f)), logical(1))) &&
+      grepl("The 2026-11-25 tables (campaign 1z.22)", orr, fixed = TRUE) &&
+      grepl("**Current Stan works too (D53, closed 2026-11-25, B84):**", cl, fixed = TRUE) && grepl("`boat_day_effect_reporting` (B86, 2026-11-25", cl, fixed = TRUE) &&
+      grepl("**What a boat day is credited with (2026-11-25, campaign 1z.22).** D55, ADOPTED as A42 (Matt)", cl, fixed = TRUE))
+  chk("B84 (D53): clause (5) holds on both tracks: the confirmation render's eight fits are B70's byte for byte and its port totals agree in every column B70's file has",
+      !is.null(sx) && all(c("5") %in% sx$clause) && sum(sx$clause == "5") == 2 && all(as.logical(sx$pass[sx$clause == "5"])) &&
+      all(grepl("4 of 4 bss_draws_summed files identical; port totals identical in every column B70's file has", sx$observed[sx$clause == "5"], fixed = TRUE)) &&
+      length(unique(sx$program)) == 2 && nrow(sx) == 16 && all(as.logical(sx$pass)))
+  gq <- rc("05_output/boat_day_carry_gq_2026-11-25.csv")
+  chk("B86: the switch that ships (the share at the carried volume) replays the authoritative fit exactly: off equals the fit, on equals the R recomputation (34,361.4, -3.10%), no OSP day moves",
+      !is.null(gq) && all(gq$verdict == "ACCEPTED") && all(as.logical(gq$pass[!is.na(gq$pass)])) && all(c("1", "2b", "3") %in% gq$clause) &&
+      all(gq$observed[gq$clause %in% c("1", "2b", "3")] <= 1e-9) && near(gq$value[gq$clause == "2b"][1], 34361.40, 0.01))
+  chk("B86: in both programs the carried day's share takes vd * L[d] * df, with df computed first, and the monthly boat-weighted share output takes the same volume",
+      all(vapply(list(sp, sg), function(t) grepl("vd = fmax(vd * L[d] * df, 1e-9);   // D55 (B86): df is 1.0 unless the day carries its deviation", t, fixed = TRUE) &&
+        grepl("vd = fmax(vd * L[d] * ((effort_day_effect == 1 && eday_of_day[d] > 0) ? exp(sigma_uE[1] * uE_raw[eday_of_day[d]] - 0.5 * square(sigma_uE[1])) : 1.0), 1e-9);", t, fixed = TRUE) &&
+        regexpr("real df = (effort_day_effect == 1 && eday_of_day[d] > 0)", t, fixed = TRUE) < regexpr("      real fd = f_crab[f_stratum[d]];", t, fixed = TRUE), logical(1))) &&
+      grepl("all-gear 35,462 to 34,361 (-3.1%), port about -1.3%.", rcf, fixed = TRUE))
+  chk("B84 to B88: the register's section C records the switch's first form, the five check-script mistakes and the amended hash",
+      grepl("| 2026-11-25 | B86's switch as first built (`2442411`) held a carried day's crabbing share at the LEVEL's boat volume", cr, fixed = TRUE) &&
+      grepl("| 2026-11-25 | five mistakes in my own check scripts of 2026-11-25", cr, fixed = TRUE) &&
+      grepl("| 2026-11-25 | the rename commit was cited as `50f7f6f`", cr, fixed = TRUE) && !grepl("RENDER_CLAUSE5|GQ_CHECK_LINE", cr) &&
+      !grepl("RENDER_ANCHOR|GQ_ANCHOR|GQ_CLAUSE|RENDER_CLAUSE5", vc) && !grepl("RENDER_SUMMARY", st, fixed = TRUE))
+  ak <- rc("05_output/a42_render_check_2026-11-25.csv"); ar <- rc("05_output/a42_render_replay_2026-11-25.csv")
+  chk("B89 (A42): the render met clauses 1, 2 and 5 and not 3 and 4, so the key is back at level; on its own draws the switch is exact (-3.22%)",
+      !is.null(ak) && all(as.logical(ak$pass[ak$clause %in% c("1", "2", "5")])) && !any(as.logical(ak$pass[ak$clause %in% c("3", "4")])) &&
+      sum(ak$clause == "2") == 6 && grepl("NOT MET", ak$verdict[1], fixed = TRUE) && !is.null(ar) &&
+      ar$value[ar$quantity == "replay_on_max_rel_gap"] < 1e-9 && near(ar$value[ar$quantity == "switch_effect_pct"], -3.22, 0.01) &&
+      grepl("| B89 | **The A42 render:", cr, fixed = TRUE) && grepl("| 2026-11-25 | A42's rule (`ebc4038`), which I wrote, assumed", cr, fixed = TRUE))
+  # 2026-11-26: Matt accepted B89 as the authoritative run, a one-time exception; the rule-first practice stands
+  P89 <- "05_output/20261125/pooled-CPUE-2024-25-190951"; G89 <- "05_output/20261125/gear-type-CPUE-model-2024-25-200438"
+  pt89 <- rc(file.path(P89, "port_total_Dungeness_Kept.csv")); cc89 <- rc("05_output/20261125/cross_check_20261125_190949.csv")
+  chk("B89 is the authoritative run: its folders are committed, port 85,477 [72,037, 102,630], cross-check 85,179 (-0.35%, PASS), manifest on a clean tree at 3985e2e",
+      dir.exists(P89) && dir.exists(G89) && !is.null(pt89) && identical(as.numeric(unlist(pt89[pt89$Estimate == "Expected_Catch", c("BSS_median", "BSS_lo95", "BSS_hi95")])), c(85477, 72037, 102630)) &&
+      !is.null(cc89) && cc89$gear_median == 85179 && cc89$verdict == "PASS" &&
+      { m <- readLines("05_output/20261125/run_manifest_20261125_190949.txt", warn = FALSE); any(grepl("git sha     : 3985e2e", m, fixed = TRUE)) && any(grepl("clean (the render ran on the committed tree)", m, fixed = TRUE)) })
+  chk("B89's records: the status box names it and the one-time exception, the register's A42 and B89 rows say so, campaign 1z.23 exists, the guidance and the method document carry it",
+      grepl("> ### THE AUTHORITATIVE RUN: B70'S METHOD WITH A SAMPLED TRAILER DAY WITHOUT AN OSP COUNT CARRYING ITS OWN DEVIATION (A42, D55), RENDERED ON THE CLOUD CONTAINER (B89)", st, fixed = TRUE) &&
+      grepl("**accepted by Matt on 2026-11-26 as the authoritative run, as a one-time exception**", st, fixed = TRUE) &&
+      grepl("THE AUTHORITATIVE RUN SINCE 2026-11-26 (B89, `135b949`), accepted by Matt as a ONE-TIME EXCEPTION", cr, fixed = TRUE) &&
+      grepl("ACCEPTED BY MATT 2026-11-26 AS THE AUTHORITATIVE RUN, A ONE-TIME EXCEPTION", cr, fixed = TRUE) &&
+      grepl("### 1z.23 D55 adopted: the A42 render, its rule not met, and the one-time acceptance", vc, fixed = TRUE) && grepl("`135b949`; 1z.23); 2026-11-27 (B90, the housekeeping review:", vc, fixed = TRUE) &&
+      grepl("**THE AUTHORITATIVE RUN SINCE 2026-11-26 IS B89**", cl, fixed = TRUE) && grepl("**Since 2026-11-26 (B89)** it is `05_output/20261125/pooled-CPUE-2024-25-190951`", md, fixed = TRUE))
+})
+
+
+# ---------- B90 (2026-11-27): the housekeeping review; D57 and D58 opened ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
+  gd <- rdf("07_documentation/NEW_SEASON_GUIDE.md"); rc <- rdf("run_config.R"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md")
+  # the stop on a key set twice: the shipped file passes it, and the same file with a second run_tag stops
+  src <- readLines("run_config.R", warn = FALSE); i <- grep("^  run_tag +=", src)[1]
+  tf <- tempfile(fileext = ".R"); writeLines(append(src, "  run_tag = \"dup\",", after = i), tf)
+  r <- tryCatch({ sys.source(tf, envir = new.env()); "no stop" }, error = function(e) conditionMessage(e))
+  chk("B90: run_config.R stops on a key set twice (a second run_tag), and the shipped file sets each key once",
+      grepl("sets a key more than once: run_tag", r, fixed = TRUE) && !anyDuplicated(names({ e <- new.env(); sys.source("run_config.R", envir = e); e$run_config })))
+  chk("B90: the guide's window blocks no longer SET run_tag (each names it as a section 1.1 edit)",
+      !any(grepl("^  run_tag +=", readLines("07_documentation/NEW_SEASON_GUIDE.md", warn = FALSE))) && grepl("**`run_tag` is not one of\nthem:**", gd, fixed = TRUE))
+  chk("B90: the register has the B90 row, D57 and D58 open, and today's defect rows; the campaign has 1z.24 with its anchor; the status table lists both items",
+      grepl("| B90 | **Housekeeping review of the branch while waiting for OSP:", cr, fixed = TRUE) &&
+      grepl("| D57 | **The shore fits run their shared turnover with a day spread nobody chose for the shore:", cr, fixed = TRUE) && grepl("| D58 | **The effort predictive checks omit the per-day effort factor:", cr, fixed = TRUE) &&
+      grepl("**OPEN, measured 2026-11-27 under a rule committed first (`d8fa451`)", cr, fixed = TRUE) && sum(grepl("^\\| 2026-11-27 \\|", strsplit(cr, "\n")[[1]])) == 6L &&
+      grepl("### 1z.24 Housekeeping while waiting for OSP: the documents read against the code; D57 and D58 opened (2026-11-27)", vc, fixed = TRUE) && grepl("the D58 rule `d8fa451`", vc, fixed = TRUE) &&
+      grepl("| **Matt** | D58 (found 2026-11-27) |", ps, fixed = TRUE) && grepl("| **Matt** | D57 (found 2026-11-27) |", ps, fixed = TRUE))
+  chk("B90: no document calls the shared turnover boat-only as a present fact (run_config.R, the method document, the guidance)",
+      !grepl("THE FEATURE IS BOAT-ONLY IN EFFECT", rc, fixed = TRUE) && !grepl("**That floor is what makes the\nfeature boat-only in effect**", md, fixed = TRUE) &&
+      !grepl("which is what makes the shared turnover boat-only)", cl, fixed = TRUE) && grepl("**For the shore the floor is waived whenever the shore centre is derived**", md, fixed = TRUE))
+  chk("B90: the README no longer requires the pinned Stan pair, and the method document carries A42 in its version line, its effort equation and its per-day paragraph",
+      !grepl("The Stan packages must be the pinned ones", rm_, fixed = TRUE) && grepl("Both Stan programs also compile on CRAN's current Stan (StanHeaders 2.39; D53, B84)", rm_, fixed = TRUE) &&
+      grepl("E[s][d,g] = lambda_E_S[s][d,g] * E_scale * L[d] * f_d * dayfac_d", md, fixed = TRUE) && grepl("**Since A42 (2026-11-26,", md, fixed = TRUE) &&
+      !grepl("The boat I/E path needs a code change, not a flag", md, fixed = TRUE))
+  if (file.exists("05_output/ppc_day_effect_2026-11-27.csv")) {
+    d <- utils::read.csv("05_output/ppc_day_effect_2026-11-27.csv", stringsAsFactors = FALSE)
+    g <- function(st, form, col) d[[col]][d$stream == st & d$mean_form == form]
+    chk("B90/D58: the desk table holds what the documents quote (trailer 0.359 as computed with the PIT-bias flag, 0.544 integrated with none; gear 0.418 and 0.598; the check within 0.02 on both)",
+        nrow(d) == 6L && all(abs(d$coverage_50[d$mean_form == "as_computed"] - d$committed_coverage_50[d$mean_form == "as_computed"]) <= 0.02) &&
+        round(g("trailer", "as_computed", "coverage_50"), 3) == 0.359 && g("trailer", "as_computed", "flags") == "pit_bias" &&
+        round(g("trailer", "integrated", "coverage_50"), 3) == 0.544 && g("trailer", "integrated", "flags") == "none" &&
+        round(g("gear", "as_computed", "coverage_50"), 3) == 0.418 && round(g("gear", "integrated", "coverage_50"), 3) == 0.598 &&
+        grepl("the diagnostic's", g("trailer", "integrated", "reading"), fixed = TRUE) && grepl("mixed", g("gear", "integrated", "reading"), fixed = TRUE))
+  } else skp("B90/D58: the desk table", "05_output/ppc_day_effect_2026-11-27.csv")
+  # the three effort diagnostics still omit the factor (D58 is OPEN): when one of them gains it, this check must be rewritten with the repair
+  chk("B90/D58: the three effort predictive diagnostics do not yet carry the per-day factor (the open item the documents describe)",
+      !grepl("uE_raw", rdf("03_R_functions/model_diagnostics.R"), fixed = TRUE) && !grepl("uE_raw", rdf("03_R_functions/diagnose_effort_overdispersion.R"), fixed = TRUE))
+  hdr <- vapply(c(list.files("03_R_functions", pattern = "\\.R$", full.names = TRUE), list.files("06_diagnostics", pattern = "\\.R$", full.names = TRUE)),
+                function(f) any(grepl("GNU General Public License", readLines(f, n = 30L, warn = FALSE), fixed = TRUE)), logical(1))
+  chk("B90: every R source file in 03_R_functions and 06_diagnostics carries the licence header", all(hdr), sprintf("(missing: %s)", paste(basename(names(hdr)[!hdr]), collapse = ", ")))
+})
+
+
+# ---------- B91 (2026-12-04): the renv lock audit; D59 opened ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
+  chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
+      grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
+      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && grepl("CLOSED 2026-12-04: BUILT AS B92, ADOPTED BY ITS RULE ON THE THIRD ATTEMPT (B95).", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 3L &&
+      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("### 1z.26 D59 decided and built:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 (closed 2026-12-04, B92 to B95) |", ps, fixed = TRUE))
+  chk("B91: the README and the guidance no longer say the lock restores under a newer R",
+      !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE))
+  # B92 (2026-12-04): D59 decided, option (a). The lock is the re-baselined one; the audited R 4.2.2 lock is at 1b12170.
+  pk <- regmatches(lk, gregexpr('"Package": *"[^"]+",\\s*"Version": *"[^"]+"', lk))[[1]]
+  ver <- setNames(sub('.*"Version": *"([^"]+)".*', "\\1", pk), sub('.*"Package": *"([^"]+)".*', "\\1", pk))
+  chk("B92/D59: renv.lock is the re-baselined one: R 4.6.2, 125 packages, one dated snapshot as its repository, renv 1.2.4, and the Stan toolchain B89 was rendered with",
+      grepl("\"R\": \\{\\s*\"Version\": \"4.6.2\"", lk) && length(ver) == 125L && grepl("\"URL\": \"https://packagemanager.posit.co/cran/2026-09-01\"", lk, fixed = TRUE) &&
+      !grepl("__linux__", lk, fixed = TRUE) && lengths(regmatches(lk, gregexpr("\"Repository\": \"CRAN\"", lk, fixed = TRUE))) == 125L &&
+      identical(unname(ver[c("renv", "rstan", "StanHeaders", "Rcpp", "RcppEigen", "BH", "RcppParallel")]), c("1.2.4", "2.32.7", "2.32.10", "1.1.2", "0.3.4.0.2", "1.90.0-1", "6.2.1")) &&
+      grepl("version <- \"1.2.4\"", rdf("renv/activate.R"), fixed = TRUE) &&
+      # B93: renv's start-up check is off (it called the project out-of-sync at every start); activation is the last line
+      { rp <- readLines(".Rprofile", warn = FALSE); rp <- rp[!grepl("^\\s*#", rp) & nzchar(rp)]
+        identical(rp, c("options(renv.config.synchronized.check = FALSE)", "source(\"renv/activate.R\")")) })
+  chk("B92: every package the loader needs is in the lock (bss_required_packages, and suncalc, writexl, jsonlite, MASS)",
+      { e <- new.env(); sys.source("03_R_functions/bss_packages.R", envir = e); all(c(e$bss_required_packages, "suncalc", "writexl", "jsonlite", "MASS") %in% names(ver)) })
+  su <- rdf("setup_environment.R")
+  chk("B92: setup_environment.R checks R 4.6, finds or installs Rtools 4.5, restores, verifies against the lock, tests Stan, and reports READY or what is wrong; it installs no R and no unpinned package",
+      grepl("LOCK_R <- \"4.6\"", su, fixed = TRUE) && grepl("rtools45", su, fixed = TRUE) && grepl("renv::restore(prompt = FALSE)", su, fixed = TRUE) &&
+      grepl("renv::lockfile_read(\"renv.lock\")", su, fixed = TRUE) && grepl("NOT READY", su, fixed = TRUE) && grepl("setup_report.txt", su, fixed = TRUE) &&
+      !grepl("install.packages(", su, fixed = TRUE) && !grepl("renv::snapshot|renv::update", su))
+  chk("B92: the register has the row with its rule and D59's decision; the README is the one-command protocol and says Windows is untested; the guidance carries the pinned platform",
+      grepl("| B92 | **The platform re-baselined and pinned together:", cr, fixed = TRUE) && grepl("**THE RULE (written before anything was run).**", cr, fixed = TRUE) &&
+      grepl("**One request to IT, then one command.**", rm_, fixed = TRUE) && grepl("source(\"setup_environment.R\")", rm_, fixed = TRUE) &&
+      grepl("**The Windows path has not been run by anyone yet**", rm_, fixed = TRUE) && grepl("**The platform is pinned TOGETHER since 2026-12-04 (D59,", cl, fixed = TRUE) &&
+      any(grepl("^setup_report\\.txt$", readLines(".gitignore", warn = FALSE))))
+  if (file.exists("05_output/renv_lock_audit_2026-12-03.csv")) {
+    d <- utils::read.csv("05_output/renv_lock_audit_2026-12-03.csv", stringsAsFactors = FALSE)
+    chk("B91: the audit table holds what the documents quote (120 pins, 99 install on R 4.6.2 and 21 do not, 15 at compile; 5 failing pins of 2025 or later; 75 archived; 56 before 2023-04 and 46 from 2025)",
+        nrow(d) == 120L && sum(d$installs) == 99L && sum(!d$installs) == 21L && sum(!d$installs & grepl("^error:", d$first_error)) == 15L &&
+        sum(!d$installs & d$published >= "2025") == 5L && sum(d$cran == "archive") == 75L && sum(d$published < "2023-04") == 56L && sum(d$published >= "2025") == 46L &&
+        all(d$tested_r == "4.6.2") && all(c("rlang", "Rcpp", "dplyr", "vctrs") %in% d$package[!d$installs]))
+  } else skp("B91: the audit table", "05_output/renv_lock_audit_2026-12-03.csv")
+})
+
+
+# ---------- B93 to B95 (2026-12-04): the three attempts at B92's rule; the lock adopted on the third ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md")
+  chk("B93 to B95: the register records all three attempts as they read (not met, not met by the letter, adopted) and the clause that was corrected before the third",
+      grepl("| B93 | **The first attempt at B92's rule: clause (1) NOT MET**", cr, fixed = TRUE) &&
+      grepl("**READ 2026-12-04. BY THE LETTER OF THE RULE: NOT MET. Not adopted on this attempt**", cr, fixed = TRUE) &&
+      grepl("| B95 | **The third attempt at B92's rule: every clause met; the re-baselined lock is ADOPTED**", cr, fixed = TRUE) &&
+      grepl("**The one change to the rule, made before this attempt and after the second was read:**", cr, fixed = TRUE))
+  f3 <- "05_output/d59_lock_check_2026-12-04.csv"; f2 <- "05_output/d59_lock_check_2026-12-04_attempt2.csv"
+  if (file.exists(f3) && file.exists(f2)) {
+    a <- utils::read.csv(f3, stringsAsFactors = FALSE); b <- utils::read.csv(f2, stringsAsFactors = FALSE)
+    chk("B95: the third attempt's table reads every clause met (READY, 125 of 125 in the library paths, B89's toolchain, 125 Windows binaries, eight fits byte-identical, 85,477 with the cross-check passing)",
+        all(a$pass[!is.na(a$pass)]) && sum(a$observed == "identical") == 8L && sum(a$observed == "125 of 125") == 2L && any(a$observed == "READY") &&
+        any(grepl("port 85,477 [72,037, 102,630]; gear 85,179, -0.35%, PASS", a$observed, fixed = TRUE)) && all(grepl("^ADOPTED", a$verdict)))
+    chk("B94: the second attempt's table is kept as read: one row false (124 of 125 in the project library, MASS), the eight fits identical, the verdict NOT MET",
+        sum(b$pass %in% FALSE) == 1L && any(b$observed == "124 of 125; off: MASS") && sum(b$observed == "identical") == 8L && all(grepl("^NOT MET", b$verdict)))
+  } else skp("B94, B95: the two check tables", f3)
+  k <- "05_output/20261204/D59-B89-reproduction"
+  if (dir.exists(k)) {
+    m <- lapply(c("005230", "024236"), function(t) utils::read.csv(file.path(k, sprintf("draws_md5_%s.csv", t)), header = FALSE, stringsAsFactors = FALSE))
+    chk("B94, B95: the kept record shows both renders' eight draw files at B89's md5, and the two renders equal to each other",
+        all(vapply(m, function(x) nrow(x) == 8L && all(x$V3 == x$V4), logical(1))) && identical(m[[1]]$V3, m[[2]]$V3) &&
+        all(file.exists(file.path(k, c("run_manifest_20261204_005230.txt", "run_manifest_20261204_024236.txt", "README.md")))))
+  } else skp("B94, B95: the kept record of the renders", k)
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
