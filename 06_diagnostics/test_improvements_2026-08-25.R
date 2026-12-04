@@ -8883,7 +8883,7 @@ local({
       !grepl("THE FEATURE IS BOAT-ONLY IN EFFECT", rc, fixed = TRUE) && !grepl("**That floor is what makes the\nfeature boat-only in effect**", md, fixed = TRUE) &&
       !grepl("which is what makes the shared turnover boat-only)", cl, fixed = TRUE) && grepl("**For the shore the floor is waived whenever the shore centre is derived**", md, fixed = TRUE))
   chk("B90: the README no longer requires the pinned Stan pair, and the method document carries A42 in its version line, its effort equation and its per-day paragraph",
-      !grepl("The Stan packages must be the pinned ones", rm_, fixed = TRUE) && grepl("**Current Stan works too (D53, closed 2026-11-25, B84).**", rm_, fixed = TRUE) &&
+      !grepl("The Stan packages must be the pinned ones", rm_, fixed = TRUE) && grepl("Both Stan programs also compile on CRAN's current Stan (StanHeaders 2.39; D53, B84)", rm_, fixed = TRUE) &&
       grepl("E[s][d,g] = lambda_E_S[s][d,g] * E_scale * L[d] * f_d * dayfac_d", md, fixed = TRUE) && grepl("**Since A42 (2026-11-26,", md, fixed = TRUE) &&
       !grepl("The boat I/E path needs a code change, not a flag", md, fixed = TRUE))
   if (file.exists("05_output/ppc_day_effect_2026-11-27.csv")) {
@@ -8912,15 +8912,30 @@ local({
   vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
   chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
       grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
-      grepl("**OPEN, a decision for Matt; the lock is unchanged.**", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
-      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| **Matt** | D59 (found 2026-12-04) |", ps, fixed = TRUE))
+      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
+      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 | Matt chose option (a):", ps, fixed = TRUE))
   chk("B91: the README and the guidance no longer say the lock restores under a newer R",
-      !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE) && grepl("**On the current R (4.6.2) it does not restore:**", rm_, fixed = TRUE) &&
-      grepl("**The renv lock is NOT a working set-up on a new machine (D59,", cl, fixed = TRUE))
-  # D59 is OPEN: the lock is the one that was audited. When it is re-baselined, rewrite this check with the new platform.
-  chk("B91/D59: renv.lock is still the audited one (R 4.2.2, 120 packages, renv 1.0.3, Rcpp 1.0.10)",
-      grepl("\"Version\": \"4.2.2\"", lk, fixed = TRUE) && lengths(regmatches(lk, gregexpr("\"Package\": ", lk))) == 120L &&
-      grepl("\"Package\": \"renv\",\\s*\"Version\": \"1.0.3\"", lk) && grepl("\"Package\": \"Rcpp\",\\s*\"Version\": \"1.0.10\"", lk))
+      !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE))
+  # B92 (2026-12-04): D59 decided, option (a). The lock is the re-baselined one; the audited R 4.2.2 lock is at 1b12170.
+  pk <- regmatches(lk, gregexpr('"Package": *"[^"]+",\\s*"Version": *"[^"]+"', lk))[[1]]
+  ver <- setNames(sub('.*"Version": *"([^"]+)".*', "\\1", pk), sub('.*"Package": *"([^"]+)".*', "\\1", pk))
+  chk("B92/D59: renv.lock is the re-baselined one: R 4.6.2, 125 packages, one dated snapshot as its repository, renv 1.2.4, and the Stan toolchain B89 was rendered with",
+      grepl("\"R\": \\{\\s*\"Version\": \"4.6.2\"", lk) && length(ver) == 125L && grepl("\"URL\": \"https://packagemanager.posit.co/cran/2026-09-01\"", lk, fixed = TRUE) &&
+      !grepl("__linux__", lk, fixed = TRUE) && lengths(regmatches(lk, gregexpr("\"Repository\": \"CRAN\"", lk, fixed = TRUE))) == 125L &&
+      identical(unname(ver[c("renv", "rstan", "StanHeaders", "Rcpp", "RcppEigen", "BH", "RcppParallel")]), c("1.2.4", "2.32.7", "2.32.10", "1.1.2", "0.3.4.0.2", "1.90.0-1", "6.2.1")) &&
+      grepl("version <- \"1.2.4\"", rdf("renv/activate.R"), fixed = TRUE) && identical(readLines(".Rprofile", warn = FALSE), "source(\"renv/activate.R\")"))
+  chk("B92: every package the loader needs is in the lock (bss_required_packages, and suncalc, writexl, jsonlite, MASS)",
+      { e <- new.env(); sys.source("03_R_functions/bss_packages.R", envir = e); all(c(e$bss_required_packages, "suncalc", "writexl", "jsonlite", "MASS") %in% names(ver)) })
+  su <- rdf("setup_environment.R")
+  chk("B92: setup_environment.R checks R 4.6, finds or installs Rtools 4.5, restores, verifies against the lock, tests Stan, and reports READY or what is wrong; it installs no R and no unpinned package",
+      grepl("LOCK_R <- \"4.6\"", su, fixed = TRUE) && grepl("rtools45", su, fixed = TRUE) && grepl("renv::restore(prompt = FALSE)", su, fixed = TRUE) &&
+      grepl("renv::lockfile_read(\"renv.lock\")", su, fixed = TRUE) && grepl("NOT READY", su, fixed = TRUE) && grepl("setup_report.txt", su, fixed = TRUE) &&
+      !grepl("install.packages(", su, fixed = TRUE) && !grepl("renv::snapshot|renv::update", su))
+  chk("B92: the register has the row with its rule and D59's decision; the README is the one-command protocol and says Windows is untested; the guidance carries the pinned platform",
+      grepl("| B92 | **The platform re-baselined and pinned together:", cr, fixed = TRUE) && grepl("**THE RULE (written before anything was run).**", cr, fixed = TRUE) &&
+      grepl("**One request to IT, then one command.**", rm_, fixed = TRUE) && grepl("source(\"setup_environment.R\")", rm_, fixed = TRUE) &&
+      grepl("**The Windows path has not been run by anyone yet**", rm_, fixed = TRUE) && grepl("**The platform is pinned TOGETHER since 2026-12-04 (D59,", cl, fixed = TRUE) &&
+      any(grepl("^setup_report\\.txt$", readLines(".gitignore", warn = FALSE))))
   if (file.exists("05_output/renv_lock_audit_2026-12-03.csv")) {
     d <- utils::read.csv("05_output/renv_lock_audit_2026-12-03.csv", stringsAsFactors = FALSE)
     chk("B91: the audit table holds what the documents quote (120 pins, 99 install on R 4.6.2 and 21 do not, 15 at compile; 5 failing pins of 2025 or later; 75 archived; 56 before 2023-04 and 46 from 2025)",

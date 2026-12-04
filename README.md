@@ -45,9 +45,10 @@ Coastal-Rec-Crab-BSS/
 ├── CLAUDE.md           Imports 07_documentation/CLAUDE.md (guidance for Claude Code)
 ├── LICENSE             GPL-3.0 license text
 ├── NOTICE              Copyright and CreelEstimates attribution (confirmed 2026-09-28)
+├── setup_environment.R One command that sets a computer up to run the model (see 'Setting up R')
 ├── renv.lock           Package lockfile: the full dependency closure, pinned (see 'Setting up R')
 ├── .Rprofile           Activates the project's renv library when R starts in the repository root
-├── renv/               renv's bootstrap script (activate.R); the library it installs is git-ignored
+├── renv/               renv's bootstrap script (activate.R) and settings; the library it installs is git-ignored
 ├── .gitignore
 └── Coastal-Rec-Crab-BSS.Rproj
 ```
@@ -148,13 +149,30 @@ The `.Rmd` files select their Stan model via the `bss_model_file` parameter. Ear
 
 ### Setting up R
 
-**Requirements:** R 4.2+ and a C++ toolchain for Stan (Rtools on Windows, Xcode command-line tools on macOS, `build-essential` on Linux). The R packages are the nine in `bss_required_packages` (`03_R_functions/bss_packages.R`: tidyverse, lubridate, rstan, here, readxl, rmarkdown, knitr, loo, digest; suncalc is needed only under a time-denominated shore effort unit, B55) and their dependencies; `renv.lock` pins all 120 of them, including the BH and RcppEigen headers rstan compiles every model against. The weather-tide module's extra dependencies (mgcv, httr, jsonlite, geosphere) and its network calls went with it on 2026-09-13, so a run needs no network access once the packages are installed.
+**One request to IT, then one command.** Since 2026-12-04 the whole platform is pinned together (CHANGE_REGISTER D59, B92), because pinning the packages alone did not survive a new R release (B91):
 
-1. Open R in the repository root (open `Coastal-Rec-Crab-BSS.Rproj` in RStudio, or start R there). The committed `.Rprofile` runs `renv/activate.R`, which installs renv 1.0.3 on first use if it is missing and points the session at the project library.
-2. Run `renv::restore()` once, **under R 4.2.2** (see the note below: the lock does not restore on the current R). It installs the pinned versions into the project library (`renv/library/`, git-ignored). On Windows install Rtools matching your R version first (Rtools 4.2 for R 4.2.2); most of the packages are compiled from source because no binary of the pinned version exists.
-3. Check with `rstan::stan_version()` and `source("03_R_functions/bss_packages.R"); bss_load_packages()`, which stops naming any package still missing.
+| What is pinned | To what | Who installs it |
+|---|---|---|
+| R | **4.6.2** | IT (the only thing IT needs to do) |
+| The C++ compiler Stan needs | Rtools 4.5 on Windows | `setup_environment.R` |
+| The R packages | the 125 in `renv.lock`: rstan 2.32.7 with StanHeaders 2.32.10, and everything they need | `setup_environment.R` |
+| Where the packages come from | one dated snapshot of CRAN, `packagemanager.posit.co/cran/2026-09-01`, which serves every one of them ready-built for R 4.6 on Windows | recorded in `renv.lock` |
+| renv itself | 1.2.4 | `renv/activate.R`, on first use |
 
-Every driver and runner loads packages through `bss_load_packages()`. With renv active it restores a missing package from the lockfile; with renv not active it installs from CRAN and says so, because those are then not the pinned versions. To run against a site library instead (a container, or the harness), set `RENV_ACTIVATE_PROJECT=FALSE` for that session: `RENV_ACTIVATE_PROJECT=FALSE Rscript 06_diagnostics/test_improvements_2026-08-25.R`. **What the lock restores on, measured 2026-12-04 (B91, open as D59).** The lockfile records R 4.2.2 and the packages of the machine that rendered the 2026-09-29 run. On R 4.2.2 `renv::restore()` works but builds about 90 packages from source (about 25 minutes), because CRAN no longer updates Windows binaries for R 4.2. **On the current R (4.6.2) it does not restore:** it stops at the first compiled package, and 21 of the 120 pinned versions do not install there (`05_output/renv_lock_audit_2026-12-03.csv`). Until D59 is decided, a new machine either installs R 4.2.2 with Rtools 4.2 and restores, or runs against a site library of current packages with `RENV_ACTIVATE_PROJECT=FALSE`, which is how the authoritative run was rendered (R 4.6.2, rstan 2.32.7, StanHeaders 2.32.10) and how the harness is run. **Current Stan works too (D53, closed 2026-11-25, B84).** Both Stan programs declare arrays as `array[N] type name`, so they compile and sample on CRAN's current pair (StanHeaders 2.39.1.1, rstan 2.32.7) as on the lock's (StanHeaders 2.32.10, rstan 2.32.7); between 2026-11-19 and 2026-11-25 this paragraph said the pinned pair was required, which was true of the old declarations. `renv::restore()` is still the reproducible platform: fits on another Stan version are close, not bit-identical.
+1. **Ask IT to install R 4.6.2 for Windows.** If a newer R is already on the machine, R 4.6.2 can sit beside it; its installer is kept at <https://cran.r-project.org/bin/windows/base/old/>. RStudio is optional and convenient.
+2. **Clone the repository to a folder outside OneDrive**, for example `C:\git\Coastal-Rec-Crab-BSS`. Inside OneDrive it works, but thousands of package files get synced and long paths can fail.
+3. **Run the set-up, once.** Open `Coastal-Rec-Crab-BSS.Rproj` in RStudio (check that the Console's first line says R 4.6.2) and type `source("setup_environment.R")`. From a terminal in the folder: `Rscript setup_environment.R`. It takes about fifteen minutes, most of it compiling the two Stan programs and running the regression harness (`--quick` skips those two).
+4. **Read its last line.** `READY` means the machine can run the model: go to step 2 of Quick Start. Otherwise it lists what needs attention, in plain words, and `setup_report.txt` has the detail. Running it again is safe; every step checks before it acts.
+
+What the script does, in order: checks the R version and the folder; on Windows looks for Rtools 4.5 and, if it is missing, downloads the installer from CRAN and runs it with its defaults; restores the locked packages into the project's own library (`renv/library/`, git-ignored, so R's own library is not touched); compares every installed version with the lock; builds and samples a three-line Stan program; checks pandoc; compiles the two model programs and runs the harness.
+
+**What has and has not been tested (2026-12-04).** On the Linux container that renders the authoritative runs, a fresh clone goes from nothing to `READY`, and the rule in CHANGE_REGISTER B92 is how the lock was accepted. **The Windows path has not been run by anyone yet**: every locked version is confirmed present as a Windows binary for R 4.6 in the snapshot's index, but the Rtools step and the restore on Windows are untested until the first technician or Matt runs them. If Windows refuses the Rtools installer, install Rtools 4.5 by hand from <https://cran.r-project.org/bin/windows/Rtools/> with its defaults and run the script again.
+
+**What the lock does not promise.** The same versions on another computer give fits that are close, not bit-identical (another compiler and processor); the model's own gate and diagnostics are what say a run is sound. The set-up needs the internet once (CRAN for Rtools, the snapshot for the packages); a run needs none.
+
+**Do not update packages in this project** (`install.packages()`, `renv::update()`, `renv::snapshot()`): the point of the lock is that they do not move. Moving the platform is a deliberate change with a render under a rule (CHANGE_REGISTER D59 says how this one was done).
+
+For developers. Every driver and runner loads packages through `bss_load_packages()` (`03_R_functions/bss_packages.R`; the nine in `bss_required_packages`: tidyverse, lubridate, rstan, here, readxl, rmarkdown, knitr, loo, digest; suncalc only under a time-denominated shore effort unit, B55). With renv active it restores a missing package from the lockfile; with renv not active it installs from CRAN and says so, because those are then not the pinned versions. To run against a site library instead (the harness in a container), set `RENV_ACTIVATE_PROJECT=FALSE` for that session. Until 2026-12-04 the lock recorded R 4.2.2 and the packages of the machine that rendered the 2026-09-29 run; it did not restore on R 4.6.2 (21 of its 120 pins did not install, `05_output/renv_lock_audit_2026-12-03.csv`), which is why it was re-baselined to the platform that rendered the authoritative run. Both Stan programs also compile on CRAN's current Stan (StanHeaders 2.39; D53, B84), with fits close, not bit-identical; the lock stays on StanHeaders 2.32.10, the version the authoritative run was rendered with.
 
 ---
 
