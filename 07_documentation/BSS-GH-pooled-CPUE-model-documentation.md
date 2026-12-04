@@ -301,12 +301,12 @@ effort is in neither the trailer count nor the OSP ramp total (Section 20).
 
 ## 8. Prerequisites and repository layout
 
-**Software.** R 4.2 or later, and **rstan** 2.32 or later (this pipeline uses rstan, not
-cmdstanr), and a C++ toolchain. The R packages are the nine in `bss_required_packages`
+**Software.** R 4.6.2, **rstan** 2.32.7 with StanHeaders 2.32.10 (this pipeline uses rstan, not
+cmdstanr), and a C++ toolchain (Rtools 4.5 on Windows): the platform the authoritative run was rendered on, pinned together since 2026-12-04 (CHANGE_REGISTER D59, B92 to B95). The R packages are the nine in `bss_required_packages`
 (`03_R_functions/bss_packages.R`: tidyverse, lubridate, rstan, here, readxl, rmarkdown, knitr,
 loo, digest; suncalc only under a time-denominated shore unit, B55, and still pinned in
-`renv.lock`), pinned with their dependencies in `renv.lock`; run `renv::restore()` once
-from a fresh clone (README, "Setting up R"). `bss_load_packages()` restores or installs anything
+`renv.lock`), pinned with their dependencies in `renv.lock` (125 packages, each at its version in the CRAN snapshot of 2026-09-01); on a new machine IT installs R and `source("setup_environment.R")` does the rest and ends READY or says what is wrong
+(README, "Setting up R"). `bss_load_packages()` restores or installs anything
 missing, and the first run compiles the Stan models, which takes a while. The reference run was made with rstan 2.32.7 / StanHeaders 2.32.10. A run
 needs no network: the one input that comes from a web service, the NWS marine hazard archive
 the boat effort covariate reads (Section 21a), is committed, and its builder is run by hand

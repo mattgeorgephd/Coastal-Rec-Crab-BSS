@@ -15,3 +15,4 @@ duplicates of B89's and were not kept. What is kept, per render, with the render
 | `port_total_Dungeness_Kept_<track>_<time>.csv`, `run_warnings_<track>_<time>.csv` | each stage's port total and its warnings |
 
 `005230` is the second attempt's render (from `1478ef4`).
+`024236` is the third attempt's render (from `7f363de`), the one the lock was adopted on (B95).

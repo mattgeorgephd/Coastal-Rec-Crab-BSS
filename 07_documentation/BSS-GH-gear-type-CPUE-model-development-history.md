@@ -19,6 +19,10 @@ The gear-resolved track branched from the shared pooled/gear-resolved sequence a
 
 ## Version log
 
+### 2026-12-04, B91 TO B95: THE PLATFORM PINNED TOGETHER; NO CHANGE TO THE GEAR PROGRAM OR DRIVER, THE CROSS-CHECK REPRODUCED
+
+The same platform change as the pooled track's (its history has the detail): `renv.lock` at R 4.6.2 with 125 packages from the CRAN snapshot of 2026-09-01 and `setup_environment.R` as the one set-up command (D59, Matt's option (a)). Nothing in the gear program, its prep or its driver changed. Under the locked library the gear-resolved render reproduces B89's four gear fits byte for byte, so the cross-check stands at 85,179, -0.35% (B94, B95).
+
 ### 2026-11-26, A42 IN THE GEAR PROGRAM; THE CROSS-CHECK OF THE AUTHORITATIVE RUN, -0.35% (B89)
 
 The gear program carries the same `boat_day_carry` switch as the pooled one (transformed data and the generated quantities' day volume), and the gear prep passes it from `boat_day_effect_reporting`; the program also moved to `array[N] type name` with the indicator `sunday` (B84, D53). In the authoritative render B89 the gear boat all-gear fit reads 34,129 (35,350 on B70) and the cross-check 85,179 against the pooled 85,477, -0.35%, PASS; the gear shore and pot-closure fits are B70's byte for byte.

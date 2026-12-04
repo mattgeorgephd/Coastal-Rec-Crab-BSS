@@ -8916,8 +8916,8 @@ local({
   vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
   chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
       grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
-      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 3L &&
-      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 | Matt chose option (a):", ps, fixed = TRUE))
+      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && grepl("CLOSED 2026-12-04: BUILT AS B92, ADOPTED BY ITS RULE ON THE THIRD ATTEMPT (B95).", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 3L &&
+      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("### 1z.26 D59 decided and built:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 (closed 2026-12-04, B92 to B95) |", ps, fixed = TRUE))
   chk("B91: the README and the guidance no longer say the lock restores under a newer R",
       !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE))
   # B92 (2026-12-04): D59 decided, option (a). The lock is the re-baselined one; the audited R 4.2.2 lock is at 1b12170.
@@ -8950,6 +8950,34 @@ local({
         sum(!d$installs & d$published >= "2025") == 5L && sum(d$cran == "archive") == 75L && sum(d$published < "2023-04") == 56L && sum(d$published >= "2025") == 46L &&
         all(d$tested_r == "4.6.2") && all(c("rlang", "Rcpp", "dplyr", "vctrs") %in% d$package[!d$installs]))
   } else skp("B91: the audit table", "05_output/renv_lock_audit_2026-12-03.csv")
+})
+
+
+# ---------- B93 to B95 (2026-12-04): the three attempts at B92's rule; the lock adopted on the third ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md")
+  chk("B93 to B95: the register records all three attempts as they read (not met, not met by the letter, adopted) and the clause that was corrected before the third",
+      grepl("| B93 | **The first attempt at B92's rule: clause (1) NOT MET**", cr, fixed = TRUE) &&
+      grepl("**READ 2026-12-04. BY THE LETTER OF THE RULE: NOT MET. Not adopted on this attempt**", cr, fixed = TRUE) &&
+      grepl("| B95 | **The third attempt at B92's rule: every clause met; the re-baselined lock is ADOPTED**", cr, fixed = TRUE) &&
+      grepl("**The one change to the rule, made before this attempt and after the second was read:**", cr, fixed = TRUE))
+  f3 <- "05_output/d59_lock_check_2026-12-04.csv"; f2 <- "05_output/d59_lock_check_2026-12-04_attempt2.csv"
+  if (file.exists(f3) && file.exists(f2)) {
+    a <- utils::read.csv(f3, stringsAsFactors = FALSE); b <- utils::read.csv(f2, stringsAsFactors = FALSE)
+    chk("B95: the third attempt's table reads every clause met (READY, 125 of 125 in the library paths, B89's toolchain, 125 Windows binaries, eight fits byte-identical, 85,477 with the cross-check passing)",
+        all(a$pass[!is.na(a$pass)]) && sum(a$observed == "identical") == 8L && sum(a$observed == "125 of 125") == 2L && any(a$observed == "READY") &&
+        any(grepl("port 85,477 [72,037, 102,630]; gear 85,179, -0.35%, PASS", a$observed, fixed = TRUE)) && all(grepl("^ADOPTED", a$verdict)))
+    chk("B94: the second attempt's table is kept as read: one row false (124 of 125 in the project library, MASS), the eight fits identical, the verdict NOT MET",
+        sum(b$pass %in% FALSE) == 1L && any(b$observed == "124 of 125; off: MASS") && sum(b$observed == "identical") == 8L && all(grepl("^NOT MET", b$verdict)))
+  } else skp("B94, B95: the two check tables", f3)
+  k <- "05_output/20261204/D59-B89-reproduction"
+  if (dir.exists(k)) {
+    m <- lapply(c("005230", "024236"), function(t) utils::read.csv(file.path(k, sprintf("draws_md5_%s.csv", t)), header = FALSE, stringsAsFactors = FALSE))
+    chk("B94, B95: the kept record shows both renders' eight draw files at B89's md5, and the two renders equal to each other",
+        all(vapply(m, function(x) nrow(x) == 8L && all(x$V3 == x$V4), logical(1))) && identical(m[[1]]$V3, m[[2]]$V3) &&
+        all(file.exists(file.path(k, c("run_manifest_20261204_005230.txt", "run_manifest_20261204_024236.txt", "README.md")))))
+  } else skp("B94, B95: the kept record of the renders", k)
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
