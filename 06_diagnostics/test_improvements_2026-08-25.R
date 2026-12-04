@@ -8904,5 +8904,31 @@ local({
   chk("B90: every R source file in 03_R_functions and 06_diagnostics carries the licence header", all(hdr), sprintf("(missing: %s)", paste(basename(names(hdr)[!hdr]), collapse = ", ")))
 })
 
+
+# ---------- B91 (2026-12-04): the renv lock audit; D59 opened ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
+  chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
+      grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
+      grepl("**OPEN, a decision for Matt; the lock is unchanged.**", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
+      grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| **Matt** | D59 (found 2026-12-04) |", ps, fixed = TRUE))
+  chk("B91: the README and the guidance no longer say the lock restores under a newer R",
+      !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE) && grepl("**On the current R (4.6.2) it does not restore:**", rm_, fixed = TRUE) &&
+      grepl("**The renv lock is NOT a working set-up on a new machine (D59,", cl, fixed = TRUE))
+  # D59 is OPEN: the lock is the one that was audited. When it is re-baselined, rewrite this check with the new platform.
+  chk("B91/D59: renv.lock is still the audited one (R 4.2.2, 120 packages, renv 1.0.3, Rcpp 1.0.10)",
+      grepl("\"Version\": \"4.2.2\"", lk, fixed = TRUE) && lengths(regmatches(lk, gregexpr("\"Package\": ", lk))) == 120L &&
+      grepl("\"Package\": \"renv\",\\s*\"Version\": \"1.0.3\"", lk) && grepl("\"Package\": \"Rcpp\",\\s*\"Version\": \"1.0.10\"", lk))
+  if (file.exists("05_output/renv_lock_audit_2026-12-03.csv")) {
+    d <- utils::read.csv("05_output/renv_lock_audit_2026-12-03.csv", stringsAsFactors = FALSE)
+    chk("B91: the audit table holds what the documents quote (120 pins, 99 install on R 4.6.2 and 21 do not, 15 at compile; 5 failing pins of 2025 or later; 75 archived; 56 before 2023-04 and 46 from 2025)",
+        nrow(d) == 120L && sum(d$installs) == 99L && sum(!d$installs) == 21L && sum(!d$installs & grepl("^error:", d$first_error)) == 15L &&
+        sum(!d$installs & d$published >= "2025") == 5L && sum(d$cran == "archive") == 75L && sum(d$published < "2023-04") == 56L && sum(d$published >= "2025") == 46L &&
+        all(d$tested_r == "4.6.2") && all(c("rlang", "Rcpp", "dplyr", "vctrs") %in% d$package[!d$installs]))
+  } else skp("B91: the audit table", "05_output/renv_lock_audit_2026-12-03.csv")
+})
+
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
 if (bad > 0) quit(status = 1)
