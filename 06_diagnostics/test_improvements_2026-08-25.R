@@ -7229,7 +7229,11 @@ local({
   chk("B59: a process started the way a stage is sees exactly this session's library paths",
       { out <- sb$.with_child_env(suppressWarnings(system2(sb$RSCRIPT, c("-e", shQuote("cat(normalizePath(.libPaths(), winslash = '/'), sep = '\\n')")),
                                                            stdout = TRUE, stderr = FALSE)))
-        identical(out, normalizePath(.libPaths(), winslash = "/")) })
+        # 2026-12-04 (B93): this session's paths must LEAD the child's, in order, which is what makes a stage resolve
+        # every package where the session does. Equality held on Windows and without renv; under renv's library
+        # sandbox (every platform but Windows) the session's paths end at the sandbox, and a child with renv off
+        # also sees the machine's own site and system libraries after them, so equality could never hold there.
+        p <- normalizePath(.libPaths(), winslash = "/"); length(out) >= length(p) && identical(head(out, length(p)), p) })
   chk("B59: desk check S0 starts such a process and compares loadability and versions before anything is fitted",
       grepl("each stage's R process loads this session's packages at the same versions", rt, fixed = TRUE) &&
       grepl('CHILD_PKGS <- unique(c(bss_required_packages, "StanHeaders"', rt, fixed = TRUE))
@@ -8912,7 +8916,7 @@ local({
   vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); lk <- rdf("renv.lock")
   chk("B91: the register has the audit row, D59 open and the defect row; the campaign has 1z.25 with its anchor; the status table lists D59",
       grepl("| B91 | **Audit of `renv.lock`:", cr, fixed = TRUE) && grepl("| D59 | **`renv.lock` pins the packages of an R 4.2.2 machine,", cr, fixed = TRUE) &&
-      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
+      grepl("**OPTION (a) CHOSEN BY MATT, 2026-12-04 (", cr, fixed = TRUE) && sum(grepl("^\\| 2026-12-04 \\|", strsplit(cr, "\n")[[1]])) == 2L &&
       grepl("### 1z.25 The renv lock audited:", vc, fixed = TRUE) && grepl("2026-12-04 (B91, the renv lock audit,", vc, fixed = TRUE) && grepl("| D59 | Matt chose option (a):", ps, fixed = TRUE))
   chk("B91: the README and the guidance no longer say the lock restores under a newer R",
       !grepl("renv warns but restores under a newer R", rm_, fixed = TRUE))
@@ -8923,7 +8927,10 @@ local({
       grepl("\"R\": \\{\\s*\"Version\": \"4.6.2\"", lk) && length(ver) == 125L && grepl("\"URL\": \"https://packagemanager.posit.co/cran/2026-09-01\"", lk, fixed = TRUE) &&
       !grepl("__linux__", lk, fixed = TRUE) && lengths(regmatches(lk, gregexpr("\"Repository\": \"CRAN\"", lk, fixed = TRUE))) == 125L &&
       identical(unname(ver[c("renv", "rstan", "StanHeaders", "Rcpp", "RcppEigen", "BH", "RcppParallel")]), c("1.2.4", "2.32.7", "2.32.10", "1.1.2", "0.3.4.0.2", "1.90.0-1", "6.2.1")) &&
-      grepl("version <- \"1.2.4\"", rdf("renv/activate.R"), fixed = TRUE) && identical(readLines(".Rprofile", warn = FALSE), "source(\"renv/activate.R\")"))
+      grepl("version <- \"1.2.4\"", rdf("renv/activate.R"), fixed = TRUE) &&
+      # B93: renv's start-up check is off (it called the project out-of-sync at every start); activation is the last line
+      { rp <- readLines(".Rprofile", warn = FALSE); rp <- rp[!grepl("^\\s*#", rp) & nzchar(rp)]
+        identical(rp, c("options(renv.config.synchronized.check = FALSE)", "source(\"renv/activate.R\")")) })
   chk("B92: every package the loader needs is in the lock (bss_required_packages, and suncalc, writexl, jsonlite, MASS)",
       { e <- new.env(); sys.source("03_R_functions/bss_packages.R", envir = e); all(c(e$bss_required_packages, "suncalc", "writexl", "jsonlite", "MASS") %in% names(ver)) })
   su <- rdf("setup_environment.R")

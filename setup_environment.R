@@ -105,7 +105,7 @@ local({
   options(renv.consent = TRUE)
   r <- tryCatch({ renv::restore(prompt = FALSE); TRUE }, error = function(e) conditionMessage(e))
   if (!isTRUE(r)) { note("3 the packages (renv::restore)", FALSE, sprintf("%s. The usual causes: no internet connection, or a proxy that blocks packagemanager.posit.co (ask IT to allow it). Run this again when fixed; what is already installed is kept.", substr(r, 1, 300))); return(stop_here()) }
-  note("3 the packages (renv::restore)", TRUE, sprintf("project library %s", .libPaths()[1]))
+  cat("\n"); note("3 the packages (renv::restore)", TRUE, sprintf("project library %s", .libPaths()[1]))
 
   # ---- 4. every version against the lock ------------------------------------------------------
   lk <- renv::lockfile_read("renv.lock")$Packages
@@ -133,7 +133,13 @@ local({
     out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), shQuote("06_diagnostics/test_improvements_2026-08-25.R"), stdout = TRUE, stderr = TRUE))
     s <- grep("^==== [0-9]+ passed", out, value = TRUE); nf <- if (length(s)) as.integer(sub(".* ([0-9]+) failed.*", "\\1", s[length(s)])) else NA_integer_
     fl <- grep("^FAIL", out, value = TRUE); fl <- fl[!grepl("IGNORE", fl)]
-    note("7 the regression harness", isTRUE(nf == 0L), if (length(s)) paste0(gsub("=", "", s[length(s)]), if (length(fl)) paste0(" First: ", substr(fl[1], 1, 200)) else "") else "it did not finish; run Rscript 06_diagnostics/test_improvements_2026-08-25.R to see why")
+    # On the files as cloned every check must pass. Once run_config.R or an input has been edited for a new season,
+    # a few checks that pin the shipped 2024-25 window fail by design (NEW_SEASON_GUIDE, section 2), so on an
+    # edited tree failures are reported and do not decide READY. Without git the tree is taken as cloned.
+    edited <- tryCatch({ g <- suppressWarnings(system2("git", c("status", "--porcelain", "--untracked-files=no"), stdout = TRUE, stderr = FALSE)); length(g) > 0L && is.null(attr(g, "status")) }, error = function(e) FALSE)
+    msg <- if (length(s)) paste0(trimws(gsub("=", "", s[length(s)])), if (length(fl)) paste0(". First: ", substr(fl[1], 1, 200)) else "") else "it did not finish; run Rscript 06_diagnostics/test_improvements_2026-08-25.R to see why"
+    note("7 the regression harness", if (isTRUE(nf == 0L)) TRUE else if (edited && length(s)) NA else FALSE,
+         if (isTRUE(nf == 0L) || !edited) msg else paste0(msg, ". Files in this folder differ from the commit, and a few checks that pin the shipped window fail by design after an edit; read the list before a run."))
   }
   stop_here()
 })
