@@ -1,0 +1,5 @@
+"fit","ar_resolution","divergences","divergence_fraction","treedepth_pct","C_sum_rhat","E_sum_rhat","C_sum_neff","E_sum_neff","B1_C_rhat","impact_C_sd","impact_E_sd","distortion_C","distortion_E","pass_rhat","pass_neff","pass_div_fraction","pass_impact","pass_convergence","method_selected"
+"shore_ring_net_only_Dungeness_Kept","biweekly",11,0.0018,0,0.9995,0.9996,8283,8367,0.9998,0,3e-04,0.0024,0.0318,TRUE,TRUE,TRUE,TRUE,TRUE,"BSS"
+"shore_all_gear_Dungeness_Kept","weekly",85,0.0085,0,0.9999,1.0001,8725,8342,0.9997,0.0025,0.0019,0.0336,0.0361,TRUE,TRUE,TRUE,TRUE,TRUE,"BSS"
+"private_boat_ring_net_only_Dungeness_Kept","monthly",10,0.0017,0,1,0.9996,5506,5454,1,1e-04,0,0.1294,0.0537,TRUE,TRUE,TRUE,TRUE,TRUE,"BSS"
+"private_boat_all_gear_Dungeness_Kept","monthly",1,1e-04,0,1.0003,1,6848,9653,1.0004,2e-04,1e-04,0.259,0.1055,TRUE,TRUE,TRUE,TRUE,TRUE,"BSS"

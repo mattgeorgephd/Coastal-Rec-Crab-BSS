@@ -1,0 +1,2 @@
+"fit","stream","counts","days","grid_step","grid_nodes","conditional_loglik_max_abs_gap","sigma_uE_mean","sigma_uE_q2.5","sigma_uE_q97.5","scored_row","weeks","reliable_conditional","reliable_integrated","median_k_conditional","median_k_integrated","grid_halving_max_abs_elpd_gap","check_i","check_ii"
+"private_boat_all_gear_Dungeness_Kept","trailer",195,143,0.025,641,2.89546164822241e-13,0.846632440700043,0.699079046670043,1.01955461114333,"joint",42,13,37,0.843532348641206,0.344729211841595,1.4210854715202e-14,TRUE,TRUE

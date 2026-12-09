@@ -1,0 +1,6 @@
+"population","subseason","gear_type","BSS_median","BSS_lo95","BSS_hi95","PE_catch","method"
+"shore","ring_net_only","All",9145,6906,12357,NA,"BSS"
+"shore","all_gear","All",30738,24197,39422,NA,"BSS"
+"private_boat","ring_net_only","All",1275,513,4266,NA,"BSS"
+"private_boat","all_gear","All",34257,24575,49397,NA,"BSS"
+"comm_charter","census","Pot",NA,NA,NA,8538,"Commercial census + charter expansion"

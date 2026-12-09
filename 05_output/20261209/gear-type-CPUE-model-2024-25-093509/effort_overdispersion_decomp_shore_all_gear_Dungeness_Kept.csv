@@ -1,0 +1,2 @@
+"fit","data_type","n_obs","n_obs_dropped","n_draws_used","rE_median","R_median","mean_mu","share_poisson","share_nb_overdisp","share_latent","share_day_effect","pred_vmr_mean","nb_vmr_mean","ppc_coverage_50","ppc_pit_sd","lever"
+"shore_all_gear_Dungeness_Kept","gear",311,0,2000,22.5597593217262,1.28172732582164,52.707,0.0412,0.1767,0.1433,0.6387,17.002,3.973,0.5949,0.2579,"the per-day effort deviation dominates: the day-to-day spread the model fits (sigma_uE, A39); reported, not a lever"

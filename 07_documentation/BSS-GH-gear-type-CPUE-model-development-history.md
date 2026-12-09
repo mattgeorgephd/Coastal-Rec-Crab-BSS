@@ -19,6 +19,10 @@ The gear-resolved track branched from the shared pooled/gear-resolved sequence a
 
 ## Version log
 
+### 2026-12-09, A43 IN THE GEAR PROGRAM: THE MEAN-ONE DAY DEVIATION AND THE SHORE'S DAY SPREAD; THE CROSS-CHECK OF THE AUTHORITATIVE RUN, -0.29% (B99)
+
+The gear program carries the same `tau_day_mean_one` flag and the same two branches of the shared-turnover day deviation as the pooled one (B98), and the gear prep passes the flag from `shared_tau_day_mean_one` and the per-population day spread from `shared_tau_sigma` (0.35 on the shore fits, 0.15 on the boat fits). With the flag at 0 and the scalar 0.15 the gear render reproduced B89's four gear fits byte for byte. In the authoritative render B99 (`05_output/20261209/gear-type-CPUE-model-2024-25-093509`) the gear fits read 9,151 (shore pot closure; 9,282 on B89), 30,731 (shore all-gear; 31,075), 1,274 (boat pot closure; 1,266) and 34,239 (boat all-gear; 34,129), and the cross-check 84,624 [71,375, 102,927] against the pooled 84,870, -0.29%, PASS. The gear shore all-gear fit's divergent share rose from 0.09% to 1.80% of draws under the wider spread (the gate is 5%; divergence impact 0.016 posterior SD against 0.10). The pooled history has the detail; CHANGE_REGISTER A43, B98, B99. The same day, before it (B97): the gear report's effort predictive checks carry the per-day effort factor, diagnostics only.
+
 ### 2026-12-04, B91 TO B95: THE PLATFORM PINNED TOGETHER; NO CHANGE TO THE GEAR PROGRAM OR DRIVER, THE CROSS-CHECK REPRODUCED
 
 The same platform change as the pooled track's (its history has the detail): `renv.lock` at R 4.6.2 with 125 packages from the CRAN snapshot of 2026-09-01 and `setup_environment.R` as the one set-up command (D59, Matt's option (a)). Nothing in the gear program, its prep or its driver changed. Under the locked library the gear-resolved render reproduces B89's four gear fits byte for byte, so the cross-check stands at 85,179, -0.35% (B94, B95).
