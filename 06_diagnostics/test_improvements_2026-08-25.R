@@ -8413,14 +8413,13 @@ local({
   rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md")
   st <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); dr <- rdf("07_documentation/README.md"); ir <- rdf("04_input_files/README.md"); rc <- rdf("run_config.R")
   chk("B77 pointers: README, CLAUDE.md, run_config.R, the register (header, Branch line, B77 row), the status Repo line and the documentation README all say main is the method of record after pull request #8 (27d68c7) and that the branch restarted from main",
-      grepl("- **Status:** **`main` is the method of record as last merged, and the development branch is ahead of it.**", rm_, fixed = TRUE) && grepl("on 2026-11-18 (merge commit `27d68c7`, 59 commits: A31 to A41, B50 to B76 and B70, the authoritative run at that merge)", rm_, fixed = TRUE) &&
-      grepl("A42 and the authoritative run B89 (port 85,477 [72,037, 102,630], cross-check -0.35%) are on `OSP-boat-count-incorporation` only", rm_, fixed = TRUE) &&
+      grepl("- **Status:** **`main` is the method of record.**", rm_, fixed = TRUE) && grepl("on 2026-11-18 (merge commit `27d68c7`, 59 commits: A31 to A41, B50 to B76 and B70, the authoritative run at that merge;", rm_, fixed = TRUE) &&
       grepl("restarted from `main` after the merge", rm_, fixed = TRUE) &&
-      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record as last merged**: Method v2.0 with A30 to A41 and the run B70.", cl, fixed = TRUE) &&
-      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and the authoritative run, B70); `main` is the method of record as last\n# merged. Since 2026-11-26 this branch is AHEAD of `main`: A42 and the authoritative run B89", rc, fixed = TRUE) &&
+      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record**: Method v2.0 with A30 to A42 and the run B89.", cl, fixed = TRUE) &&
+      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the\n# authoritative run, B89); `main` is the method of record.", rc, fixed = TRUE) &&
       grepl("**MERGED: pull request #8 merged `OSP-boat-count-incorporation` into `main` on 2026-11-18 (merge commit `27d68c7`", cr, fixed = TRUE) &&
-      grepl("**Branch:** `OSP-boat-count-incorporation`, restarted from `main` after [pull request #8]", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
-      grepl("**the last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` twice", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
+      grepl("**Branch:** `OSP-boat-count-incorporation`, restarted from `main` after [pull request #10]", cr, fixed = TRUE) && grepl("restarted from `main` after [pull request #8](https://github.com/mattgeorgephd/Coastal-Rec-Crab-BSS/pull/8) merged on 2026-11-18", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
+      grepl("**The last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` three times", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
       grepl("| `archive/PR-8-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE) && grepl("pull request #8 on 2026-11-18, after which the branch was restarted from `main`", dr, fixed = TRUE))
   chk("B77 inventory: the workbook the merged head carried (razor-clam-dig-dates-2021-2026.xlsx, 2026-11-02) is on disk, inventoried as read by no code path, and indeed read by none",
       file.exists("04_input_files/razor-clam-dig-dates-2021-2026.xlsx") && grepl("| `razor-clam-dig-dates-2021-2026.xlsx` | none yet: read by NO code path |", ir, fixed = TRUE) &&
@@ -8978,6 +8977,27 @@ local({
         all(vapply(m, function(x) nrow(x) == 8L && all(x$V3 == x$V4), logical(1))) && identical(m[[1]]$V3, m[[2]]$V3) &&
         all(file.exists(file.path(k, c("run_manifest_20261204_005230.txt", "run_manifest_20261204_024236.txt", "README.md")))))
   } else skp("B94, B95: the kept record of the renders", k)
+})
+
+
+# ---------- B96 (2026-12-09): after pull request #10 merged, main carries B89 and the pinned platform ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); rc <- rdf("run_config.R"); dr <- rdf("07_documentation/README.md")
+  chk("B96 pointers: the README, the guidance, run_config.R, the register and the status document say pull request #10 merged on 2026-12-08 (8c418ce) and that main carries B89",
+      grepl("on 2026-12-08 (merge commit `8c418ce`, 49 commits: A42 and the authoritative run B89", rm_, fixed = TRUE) &&
+      grepl("on 2026-12-08 (merge commit `8c418ce`, 49 commits; its description is archived at", cl, fixed = TRUE) &&
+      grepl("| B96 | **After the third merge: the documentation says `main` carries B89 and the pinned platform**", cr, fixed = TRUE) &&
+      grepl("It is on `main` since pull request #10 merged on 2026-12-08 (merge commit `8c418ce`).", cr, fixed = TRUE) &&
+      grepl("**`main` carries the authoritative run (B89, the box above) since 2026-12-08:**", ps, fixed = TRUE))
+  chk("B96: no current statement says the branch is ahead of main or that main still names B70",
+      !grepl("until the next pull request merges", paste(rm_, cl, rc), fixed = TRUE) && !grepl("AHEAD of `main`", paste(rm_, cl, rc), fixed = TRUE) &&
+      !grepl("not yet on `main`", cr, fixed = TRUE) && !grepl("development branch `OSP-boat-count-incorporation` ONLY", ps, fixed = TRUE))
+  a <- "07_documentation/archive/PR-10-merge-OSP-boat-count-incorporation.md"
+  chk("B96: pull request #10's description is archived with its banner and indexed",
+      file.exists(a) && grepl("> **ARCHIVED: MERGED 2026-12-08.**", rdf(a), fixed = TRUE) && grepl("merge commit `8c418ce`, from head `2dd92a7`", rdf(a), fixed = TRUE) &&
+      grepl("| `archive/PR-10-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE))
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))

@@ -13,15 +13,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > That branch merged into `main` on 2026-09-28 (pull request #5, merge commit `a878a87`), and
 > pull requests #6 (2026-09-28) and #7 (2026-09-29, merge `3a55a2e`) followed; the merge description
 > is archived at `07_documentation/archive/PR-5-merge-OSP-boat-count-incorporation.md`. The work then
-> continued on `OSP-boat-count-incorporation` (pull request #8: A31 to A41, B50 to B76 and the
-> authoritative run below), which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;
+> continued on `OSP-boat-count-incorporation` (pull request #8: A31 to A41, B50 to B76 and B70, the
+> authoritative run at that merge), which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;
 > its description is archived at `07_documentation/archive/PR-8-merge-OSP-boat-count-incorporation.md`).
-> **`main` is the method of record as last merged**: Method v2.0 with A30 to A41 and the run B70.
-> Development continues on `OSP-boat-count-incorporation`, restarted from `main` after the merge; a
-> change reaches `main` through a new pull request (pull request #9, merge commit `bb0daaa`, carried the
-> documentation sweep B77 the same day, and the branch restarted from `main` again). **Since 2026-11-26 the
-> branch is AHEAD of `main` in what counts: A42 and the authoritative run B89 (below), with B78 to B95, are on
-> `OSP-boat-count-incorporation` only, so `main` still names B70 until the next pull request merges.** **There is no
+> Pull request #9 (merge commit `bb0daaa`) carried the documentation sweep B77 the same day. The third span,
+> pull request #10 (A42 and the authoritative run B89 below, B78 to B95, the pinned platform), merged into `main`
+> on 2026-12-08 (merge commit `8c418ce`, 49 commits; its description is archived at
+> `07_documentation/archive/PR-10-merge-OSP-boat-count-incorporation.md`).
+> **`main` is the method of record**: Method v2.0 with A30 to A42 and the run B89.
+> Development continues on `OSP-boat-count-incorporation`, restarted from `main` after each merge (GitHub
+> deletes the branch on merge; it is recreated from `main`); a change reaches `main` through a new pull
+> request. **There is no
 > published figure that a change has to stay consistent with**, so continuity with an
 > earlier internal run is not on its own a reason to prefer one modelling choice over
 > another. Judge changes on the evidence, and record what moved.
