@@ -9082,5 +9082,36 @@ local({
       !grepl("stan(", gsub("#[^\n]*", "", rdf(ck)), fixed = TRUE))
 })
 
+# ---------- B98 and A43 (2026-12-09): D57, the mean-one day deviation around the shared turnover ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  for (f in c("02_stan_models/crab_bss_pooled.stan", "02_stan_models/crab_bss_gear_resolved.stan")) { t <- rdf(f); t1 <- gsub("[ \n{}]+", " ", t)
+    chk(sprintf("B98 (D57): %s declares tau_day_mean_one, the mean-one branch subtracts sigma^2 / 2, and the other branch is the earlier expression as written", basename(f)),
+        grepl("int<lower=0, upper=1> tau_day_mean_one;", t, fixed = TRUE) &&
+        grepl("if (tau_day_mean_one == 1) for (d in 1:D) L[d] = tau_bar[1] * exp(shared_tau_sigma * L_raw[d] - 0.5 * square(shared_tau_sigma)); else for (d in 1:D) L[d] = tau_bar[1] * exp(shared_tau_sigma * L_raw[d]);", t1, fixed = TRUE) &&
+        lengths(regmatches(t, gregexpr("tau_day_mean_one == 1", t, fixed = TRUE))) == 1L && grepl("L[d] = L_data[d] * exp(L_prior_sigma[d] * L_raw[d]);", t, fixed = TRUE)) }
+  chk("B98 (D57): both preps pass the flag through the one helper, which maps an absent key and FALSE to 0, TRUE to 1, and stops on anything else",
+      all(vapply(c("03_R_functions/prep_bss_crab_pooled.R", "03_R_functions/prep_bss_crab_gear.R"), function(f) grepl("tau_day_mean_one       = bss_tau_day_mean_one(params),", rdf(f), fixed = TRUE), logical(1))) &&
+      identical(bss_tau_day_mean_one(list()), 0L) && identical(bss_tau_day_mean_one(list(shared_tau_day_mean_one = FALSE)), 0L) && identical(bss_tau_day_mean_one(list(shared_tau_day_mean_one = TRUE)), 1L) &&
+      inherits(try(bss_tau_day_mean_one(list(shared_tau_day_mean_one = "yes")), silent = TRUE), "try-error") && inherits(try(bss_tau_day_mean_one(list(shared_tau_day_mean_one = NA)), silent = TRUE), "try-error") &&
+      inherits(try(bss_tau_day_mean_one(list(shared_tau_day_mean_one = c(TRUE, TRUE))), silent = TRUE), "try-error"))
+  es <- new.env(); sys.source("03_R_functions/bss_effort_spec.R", envir = es)
+  sp <- list(L_unit = "turnover (trips per gear-slot per day)"); cfgd <- list(shared_tau = TRUE, shared_tau_sigma = list(shore = 0.35, private_boat = 0.15), shared_tau_min_obs = list(shore = 0L, private_boat = 15L))
+  a <- es$bss_shared_tau_data(sp, rep(2.477, 10), rep(0.1, 10), cfgd, "shore", n_informed = 0L, quiet = TRUE)
+  b <- es$bss_shared_tau_data(sp, rep(3.03, 10), rep(0.5, 10), cfgd, "private_boat", n_informed = 130L, quiet = TRUE)
+  chk("A43 (D57): the decided setting list(shore = 0.35, private_boat = 0.15) reaches each population's fit as its own day spread",
+      a$shared_tau == 1L && isTRUE(all.equal(a$shared_tau_sigma, 0.35)) && b$shared_tau == 1L && isTRUE(all.equal(b$shared_tau_sigma, 0.15)))
+  chk("B98 (D57): fit_data_summary.csv records each fit's day spread and mean-one flag",
+      grepl("shared_tau_sigma = if (!is.null(sd_)) sd_$shared_tau_sigma %||% NA_real_ else NA_real_,", rdf("03_R_functions/save_run_diagnostics.R"), fixed = TRUE) &&
+      grepl("tau_day_mean_one = if (!is.null(sd_)) sd_$tau_day_mean_one %||% NA_integer_ else NA_integer_,", rdf("03_R_functions/save_run_diagnostics.R"), fixed = TRUE))
+  chk("B98 (D57): the three runners whose runs predate the switch pin the former deviation and the scalar spread",
+      all(vapply(c("06_diagnostics/run_improvements_2026-09-08.R", "06_diagnostics/run_marine_hazard_batch_2026-09-25.R", "06_diagnostics/run_advisory_replication_2026-11-19.R"), function(f)
+        grepl("cfg$shared_tau_day_mean_one <- FALSE; if (is.list(cfg$shared_tau_sigma)) cfg$shared_tau_sigma <- 0.15", rdf(f), fixed = TRUE), logical(1))))
+  ck <- "06_diagnostics/desk_d57_tau_day_check_2026-12-09.R"
+  chk("A43 (D57): the rule is in its check script, written before either render, with the OFF precondition and the six clauses of the ON render; the script fits nothing",
+      file.exists(ck) && grepl("THE RULE (A43), WRITTEN AND COMMITTED WITH THE SWITCH, BEFORE EITHER RENDER WAS RUN.", rdf(ck), fixed = TRUE) &&
+      grepl("no\n#   clause is reworded after the read (Matt, 2026-11-26: the rule stands).", rdf(ck), fixed = TRUE) && !grepl("stan(", gsub("#[^\n]*", "", rdf(ck)), fixed = TRUE))
+})
+
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
 if (bad > 0) quit(status = 1)

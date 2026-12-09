@@ -223,6 +223,17 @@ data {
   real<lower=0> shared_tau_prior_mu;      // prior centre for tau_bar (= the old L_data level)
   real<lower=0> shared_tau_prior_sigma;   // log-scale SD of that prior
   real<lower=0> shared_tau_sigma;         // fixed day-to-day log-scale spread around tau_bar
+  // D57 (B98, 2026-12-09): whether the day deviation around the shared level has MEAN ONE.
+  //   0  L[d] = tau_bar * exp(shared_tau_sigma * L_raw[d]): tau_bar is the MEDIAN day's turnover and
+  //      a day no observation reaches has expectation tau_bar * exp(shared_tau_sigma^2 / 2), so the
+  //      season's effort sits above tau_bar by that factor (1.1% at 0.15, 6.3% at 0.35; measured on
+  //      the authoritative fits at 1.011, the mechanism D49 found for the per-day draws). The model
+  //      of every render before this switch, bit for bit.
+  //   1  L[d] = tau_bar * exp(shared_tau_sigma * L_raw[d] - shared_tau_sigma^2 / 2): tau_bar is the
+  //      MEAN day's turnover, which is what both prior centres are (a ratio of pooled sums), and the
+  //      day spread widens a day's interval without moving the season's level.
+  // Read only under shared_tau = 1; the retired per-day form (shared_tau = 0) is untouched.
+  int<lower=0, upper=1> tau_day_mean_one;
   vector<lower=0>[D] L_prior_sigma;
 
   // P1 (POOL-3): does the effort expansion count CRABBERS (lambda_E, scale 0) or
@@ -756,8 +767,15 @@ transformed parameters {
   if (estimate_L == 1) {
     if (shared_tau == 1) {
       // improvement 2.1: one estimated level, per-day deviations around it.
-      for (d in 1:D)
-        L[d] = tau_bar[1] * exp(shared_tau_sigma * L_raw[d]);
+      // D57 (B98): with tau_day_mean_one the deviation has mean one. The other branch is the
+      // expression every earlier render used, kept as written so that 0 is bit-identical.
+      if (tau_day_mean_one == 1) {
+        for (d in 1:D)
+          L[d] = tau_bar[1] * exp(shared_tau_sigma * L_raw[d] - 0.5 * square(shared_tau_sigma));
+      } else {
+        for (d in 1:D)
+          L[d] = tau_bar[1] * exp(shared_tau_sigma * L_raw[d]);
+      }
     } else {
       for (d in 1:D)
         L[d] = L_data[d] * exp(L_prior_sigma[d] * L_raw[d]);

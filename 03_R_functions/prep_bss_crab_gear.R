@@ -611,6 +611,9 @@ prep_bss_crab_gear <- function(days, summ, est_catch_group, params, population_n
     shared_tau_prior_mu    = .shared_tau$shared_tau_prior_mu,
     shared_tau_prior_sigma = .shared_tau$shared_tau_prior_sigma,
     shared_tau_sigma       = .shared_tau$shared_tau_sigma,
+    # D57 (B98, 2026-12-09): the day deviation around the shared level has mean one (1) or is the
+    # former exp(sigma * z), whose mean is exp(sigma^2 / 2) (0, and an absent key). See the Stan data block.
+    tau_day_mean_one       = bss_tau_day_mean_one(params),
     effort_scale_gear = eff_spec$effort_scale_gear,
 
     # F2: I/E observation stream. shore obs = crabber-hours, boat obs = trips.

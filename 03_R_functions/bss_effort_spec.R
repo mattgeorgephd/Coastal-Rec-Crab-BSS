@@ -216,6 +216,20 @@ bss_effort_h_candidates <- function(is_shore) {
 }
 
 # ---------------------------------------------------------------------------
+# D57 (B98, 2026-12-09): the Stan data flag tau_day_mean_one from run_config's
+# shared_tau_day_mean_one. TRUE makes the day deviation around the shared turnover mean-one,
+# L[d] = tau_bar * exp(sigma z - sigma^2 / 2); FALSE or an absent key is the former exp(sigma z).
+# Anything that is not a single TRUE or FALSE stops the run: a mistyped value must not fall back
+# silently to the other model.
+bss_tau_day_mean_one <- function(params) {
+  v <- params$shared_tau_day_mean_one
+  if (is.null(v)) return(0L)
+  if (!is.logical(v) || length(v) != 1L || is.na(v))
+    stop("shared_tau_day_mean_one must be TRUE or FALSE", call. = FALSE)
+  as.integer(v)
+}
+
+# ---------------------------------------------------------------------------
 # improvement 2.1 (2026-08-27): SHARED-TURNOVER Stan data, with the guard.
 #
 # Returns the four `shared_tau*` fields both .stan models declare. Off by default, and

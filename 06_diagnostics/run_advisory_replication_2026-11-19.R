@@ -198,6 +198,7 @@ resolve_cfg <- function(sid) {
   # run_config.R ships "carry_without_osp" since A42 (2026-11-26). Pinned here so a re-render of an arm
   # is the arm that was read (S25-const is B70, not B89).
   cfg$boat_day_effect_reporting <- "level"
+  cfg$shared_tau_day_mean_one <- FALSE; if (is.list(cfg$shared_tau_sigma)) cfg$shared_tau_sigma <- 0.15   # 2026-12-09 (B98, D57): the day deviation around the shared turnover as it was when these runs were fitted, exp(sigma z) at the scalar 0.15; run_config.R may ship the mean-one form and a per-population spread (A43)
   w <- SEASONS[[.season_of(sid)]]$window
   for (k in names(w)) cfg[k] <- list(w[[k]])
   d <- ARMS[[.arm_of(sid)]]$delta
