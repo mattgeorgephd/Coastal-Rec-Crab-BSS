@@ -1,0 +1,2 @@
+"pooled_median","pooled_lo95","pooled_hi95","gear_median","gear_lo95","gear_hi95","gear_minus_pooled_pct","tolerance_pct","verdict","pooled_folder","gear_folder"
+85026,71539,102154,84906,71535,102365,-0.14,2,"PASS","pooled-CPUE-2024-25-220016","gear-type-CPUE-model-2024-25-223741"

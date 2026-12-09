@@ -57,16 +57,19 @@
 # (A40), rendered on the cloud container 2026-10-19 from 3fbecc5 and accepted the same day (B70),
 # and, since 2026-11-25/26, a sampled trailer day without an OSP count carrying its own deviation
 # (A42, section 2.1), rendered on the cloud container 2026-11-25 from 3985e2e and accepted by Matt
-# on 2026-11-26 as a one-time exception to its rule (B89), and, since 2026-12-09, the shore's own
-# day spread and a mean-one day deviation around the shared turnover (A43, section 2.2), rendered
-# on the cloud container 2026-12-09 from bdd6cd8 and adopted by a rule written before either of
-# its renders (B99):
+# on 2026-11-26 as a one-time exception to its rule (B89), and, since 2026-12-09, a mean-one day
+# deviation around the shared turnover with the day spread 0.15 on both populations (A44, which
+# keeps the mean-one half of A43 and takes its shore spread of 0.35 back; section 2.2), rendered
+# on the cloud container 2026-12-09 from 16db585 and adopted by a rule written before its
+# render (B101):
 #
-#   05_output/20261209/pooled-CPUE-2024-25-090411
-#   port total 84,870  [71,408, 101,969]      4 of 4 components fitted, all BSS
-#   05_output/20261209/gear-type-CPUE-model-2024-25-093509:
-#                       84,624, -0.29%, the cross-check PASSES
-#   (the run it replaced, B89: 05_output/20261125/pooled-CPUE-2024-25-190951,
+#   05_output/20261209/pooled-CPUE-2024-25-220016
+#   port total 85,026  [71,539, 102,154]      4 of 4 components fitted, all BSS
+#   05_output/20261209/gear-type-CPUE-model-2024-25-223741:
+#                       84,906, -0.14%, the cross-check PASSES
+#   (the run it replaced the same day, B99, A43's render: 05_output/20261209/pooled-CPUE-2024-25-090411,
+#    84,870 [71,408, 101,969], cross-check 84,624, -0.29%; before it B89:
+#    05_output/20261125/pooled-CPUE-2024-25-190951,
 #    85,477 [72,037, 102,630], cross-check 85,179, -0.35%; then B70, and the runs before it:)
 #
 #   05_output/20261019/pooled-CPUE-2024-25
@@ -159,7 +162,7 @@
 # into `main` on 2026-09-28 (pull request #5) and again on 2026-11-18 (pull request
 # #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the
 # authoritative run of that date, B89); `main` is the method of record. Since 2026-12-09 the
-# authoritative run on this branch is B99 (A43), which reaches `main` with the next pull request.
+# authoritative run on this branch is B101 (A44), which reaches `main` with the next pull request.
 # There is therefore NO published
 # figure that a change here has to stay consistent with, and continuity with an
 # earlier internal run is not by itself a reason to prefer one modelling choice
@@ -294,6 +297,7 @@ run_config <- list(
 
   # --- 1.2 The season window and the structural dates (the nine per-season keys) ---
   # SHIPPED: THE SINGLE 2024-25 SEASON. This is the window of the authoritative run,
+  # 05_output/20261209/pooled-CPUE-2024-25-220016, 85,026 [71,539, 102,154] (B101), and of
   # 05_output/20261209/pooled-CPUE-2024-25-090411, 84,870 [71,408, 101,969] (B99), and of
   # 05_output/20261125/pooled-CPUE-2024-25-190951, 85,477 [72,037, 102,630] (B89), and of
   # 05_output/20261019/pooled-CPUE-2024-25, 86,497 [72,869, 104,595] (and of the runs before it:
@@ -815,19 +819,22 @@ run_config <- list(
   # with a mean-one day deviation (the next key). Built as B98 with both keys at their FORMER
   # values (the scalar 0.15 and FALSE), and a render of that file reproduced B89 draw for draw;
   # set here on 2026-12-09 under the rule in CHANGE_REGISTER A43, written before either render.
-  # ADOPTED BY THAT RULE the same day: the render of this file, B99, met every clause and is the
-  # authoritative run (port 84,870, -0.71% against B89; D57 closed). What the render showed: the
+  # ADOPTED BY THAT RULE the same day: the render of the file with that list, B99, met every clause
+  # and was the authoritative run (port 84,870, -0.71% against B89; D57 closed). What it showed: the
   # wider shore spread widens a single shore day's interval and NOT the season's (half-width
   # -0.1%), it did not move the shore all-gear tau_bar, and it raised that fit's divergent share
   # (0.85% pooled, 1.80% gear track; the gate is 5%).
   # The scalar 0.15 with shared_tau_day_mean_one = FALSE is the model of every render to B89.
   # A44 (2026-12-09): MATT, ON READING B99, CHOSE (c) ALONE ("I would rather have (c) alone, more
   # divergences are not good"): the scalar 0.15 on both populations, the mean-one deviation kept.
-  # Set here under the rule in CHANGE_REGISTER A44, written before its render. Until that render
-  # is read the authoritative run is B99, which list(shore = 0.35, private_boat = 0.15)
-  # reproduces. What is given up, knowingly: the shore's spread stays the boat's value, below
-  # what the I/E days show, so a single shore day's turnover interval is narrower than the data
-  # support; a season's total and interval do not depend on it (B99).
+  # Set here under the rule in CHANGE_REGISTER A44, written before its render. ADOPTED BY THAT
+  # RULE the same day: the render of this file, B101, met all seven clauses and is the
+  # authoritative run (port 85,026, +0.18% against B99, -0.53% against B89; the boat fits B99's
+  # byte for byte; the shore all-gear fit's divergent share 0.19% pooled, 0.22% gear track).
+  # list(shore = 0.35, private_boat = 0.15) reproduces B99. What is given up, knowingly: the
+  # shore's spread stays the boat's value, below what the I/E days show, so a single shore day's
+  # turnover interval is narrower than the data support; a season's total and interval do not
+  # depend on it (B99). Do not raise the shore's spread in passing.
   shared_tau_sigma       = 0.15,
   # D57 (B98, 2026-12-09): whether the day deviation around the shared turnover has MEAN ONE.
   #   FALSE  L[d] = tau_bar * exp(sigma z): tau_bar is the median day's turnover, and the days no
@@ -2069,9 +2076,9 @@ run_config <- list(
   # ----------------------------------------------------------------------------
   # Read by crab_bss_gear_resolved.stan and its driver; the pooled model ignores every
   # key in this section. The gear-resolved track is the CROSS-CHECK, not the headline
-  # estimator. Its render of this file as shipped is B99's cross-check
-  # (05_output/20261209/gear-type-CPUE-model-2024-25-093509), 84,624, -0.29% against the
-  # authoritative pooled run at the port. Before it: -0.35% (B89), -0.25% (B70), -0.27% (B67), -0.03% (B65),
+  # estimator. Its render of this file as shipped is B101's cross-check
+  # (05_output/20261209/gear-type-CPUE-model-2024-25-223741), 84,906, -0.14% against the
+  # authoritative pooled run at the port. Before it: -0.29% (B99), -0.35% (B89), -0.25% (B70), -0.27% (B67), -0.03% (B65),
   # and -0.53% when D3 and D6 were adopted (A32, 2026-10-02: the authoritative batch's stage D6,
   # 05_output/20260930/gear-type-CPUE-model-2024-25-AB-D6-gear-matched-zi); before that -1.44%
   # (stage A's gear render) and -1.29% (B50, 2026-09-28).
