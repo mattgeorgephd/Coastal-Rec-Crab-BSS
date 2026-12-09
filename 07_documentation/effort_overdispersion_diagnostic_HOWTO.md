@@ -1,16 +1,21 @@
 # Effort over-dispersion diagnostic: how to run and read it
 
-> ## WARNING (2026-11-27): on a fit with the per-day effort effect, this diagnostic leaves the day effect out
+> ## UPDATE (2026-12-09): the per-day effort effect is a FOURTH share (D58 closed, B97)
 >
 > Since A39 and A40 (2026-10-18/19) the effort likelihood of a fit that carries the per-day effort
-> effect has the mean `lambda_E[d] * m * exp(sigma_uE * uE_raw - sigma_uE^2 / 2)`. The decomposition
-> below, `ppc_calibration_*` and `ppc_byobs_*` still form the mean as `lambda_E[d] * m`. So on such a
-> fit (the two all-gear fits of 2024-25) the three shares are WITHIN-DAY shares, the day effect's
-> variance is in none of them, and the `ppc_coverage_50` column under-covers: on the authoritative
-> boat all-gear fit the trailer stream reads 0.359 as computed and 0.544 once the day's deviation is
-> integrated out (`05_output/ppc_day_effect_2026-11-27.csv`). The figures in section 6's update
-> (81 to 91 percent NB, 4 to 13 percent latent) are from runs before A39; B89 reads NB 0.45 and 0.55
-> and latent 0.43 and 0.29 on the two all-gear fits. Open as CHANGE_REGISTER D58. The lever "the
+> effect has the mean `lambda_E[d] * m * exp(sigma_uE * uE_raw - sigma_uE^2 / 2)`. From 2026-10-18
+> to 2026-12-08 the decomposition below, `ppc_calibration_*` and `ppc_byobs_*` still formed the mean
+> as `lambda_E[d] * m`, so in runs committed in that span (B70 and B89 among them) the three shares of
+> an all-gear fit are WITHIN-DAY shares and its `ppc_coverage_50` column under-covers. Since B97 the
+> decomposition is four-part for a count on a NEW day: Poisson `E[mu]`, NB
+> `E[mu^2 exp(sigma_uE^2) / r_E]`, the day effect `E[mu^2 (exp(sigma_uE^2) - 1)]` (the column
+> `share_day_effect`, 0 on a fit without the effect) and latent `Var(mu)`, and `ppc_coverage_50` is
+> the day-integrated coverage. On the authoritative fits (`05_output/20261209/`) the day effect is
+> 0.65 of the variance on the shore gear stream (NB 0.17, latent 0.14) and 0.82 on the boat trailer
+> stream (NB 0.13, latent 0.03); B89's own files, without it, read NB 0.45 and 0.55. The day effect is
+> the day-to-day spread the model fits; it is reported and is not a lever, and the verdict column
+> says so when it is the largest share. The figures in section 6's update (81 to 91 percent NB, 4 to
+> 13 percent latent) are from runs before A39. The lever "the
 > single-cell level redundancy (T2.5)" named in section 5 was closed by A31 (2026-09-29).
 >
 > ## WARNING (2026-09-01): the `coverage_50` this document tells you to read was BIASED

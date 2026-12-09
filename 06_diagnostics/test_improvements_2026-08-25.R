@@ -8504,7 +8504,7 @@ local({
   chk("B78 register: D50's shore effort half is marked examined, D51 is OPEN for Matt with options (a) to (d) and a recommendation, and D52 records the count schedule and the three smaller findings",
       grepl("The shore EFFORT half EXAMINED 2026-11-18 (B78): the turnover difference is the fit's I/E likelihood reading low, not the derivation (D51)", cr, fixed = TRUE) &&
       grepl("| D51 | **The shore I/E likelihood compares Float 20's arrivals with both floats' presence, so it reads the turnover about 18% low wherever it binds**", cr, fixed = TRUE) &&
-      grepl("**OPEN 2026-11-18: a decision for Matt among (a) to (d); nothing changed.", cr, fixed = TRUE) && grepl("**Recommendation: (b)**", cr, fixed = TRUE) &&
+      grepl("OPEN 2026-11-18: a decision for Matt among (a) to (d); nothing changed.", cr, fixed = TRUE) && grepl("**Recommendation: (b)**", cr, fixed = TRUE) &&
       grepl("| D52 | **On an I/E day the gear counts follow the tally's schedule, and the fit reads them as regular counts; three smaller things the same tally showed**", cr, fixed = TRUE))
   chk("B78 campaign and status: Section 1z.20 exists and is in the git-anchor table with both commits; the status box states the authoritative run's exposure and Tier 1 carries the decision",
       grepl("### 1z.20 The D50 shore turnover comparison: the fit's I/E likelihood reads one float against two (2026-11-18)", vc, fixed = TRUE) &&
@@ -8518,7 +8518,7 @@ local({
       grepl("posterior median 2.380 [1.97, 2.89] (B89 and B70, whose shore fits are identical;", md, fixed = TRUE) &&
       grepl("Until\nD51 is decided, expect it on any season with many I/E days", ng, fixed = TRUE) &&
       grepl("**`crabber_flow` in `ingress_egress.xlsx` is 0 on a day's first and last interval row**", ir, fixed = TRUE) &&
-      grepl("**D51 (open since 2026-11-18, B78, a decision for Matt): the shore I/E LIKELIHOOD compares Float 20's arrivals", cl, fixed = TRUE) &&
+      grepl("**D51 (open since 2026-11-18, B78, a decision for Matt; he confirmed on 2026-12-09 that the tally sampler counts Float 20 only, so the premise holds, and has not yet chosen among the options): the shore I/E LIKELIHOOD compares Float 20's arrivals", cl, fixed = TRUE) &&
       grepl("- **`crabber_flow` in `ingress_egress.xlsx` is 0 on each day's first and last interval row**", cl, fixed = TRUE) &&
       grepl("| `desk_shore_turnover_d50_2026-11-18.R` | **DESK, seconds, no MCMC** (B78, for D50 and D51).", dg, fixed = TRUE) &&
       grepl("`shore_turnover_d50_2026-11-18_{by_day,factors,by_count,by_season}.csv` are the D50 shore turnover desk comparison", orr, fixed = TRUE))
@@ -8709,7 +8709,7 @@ local({
       grepl("| B80 | **The boat advisory term on a second season", cr, fixed = TRUE) && grepl("**DONE 2026-11-19. The rule `af9e2b7`, written before any measurement; its addendum R3a `e4f88f8`", cr, fixed = TRUE) &&
       grepl("| B81 | **Do crabbing boats respond to an advisory as the fleet does?", cr, fixed = TRUE) && grepl("| B82 | **Is the winter a boundary or a fleet?", cr, fixed = TRUE) &&
       grepl("| B83 | **The acceptance test of the repaired held-out-week check", cr, fixed = TRUE) && grepl("ACCEPTED on both weeks", cr, fixed = TRUE) &&
-      grepl("**ANSWERED 2026-11-19 on a second season (B80; the decision to close is Matt's).", cr, fixed = TRUE) && grepl("**RE-ASKED ON A SECOND SEASON 2026-11-19 (B80, B82); OPEN as a decision for Matt", cr, fixed = TRUE) &&
+      grepl("**ANSWERED 2026-11-19 on a second season (B80; the decision to close is Matt's).", cr, fixed = TRUE) && grepl("RE-ASKED ON A SECOND SEASON 2026-11-19 (B80, B82); it was open as a decision for Matt", cr, fixed = TRUE) &&
       grepl("| D54 | **Since the per-day effort effect (A39) the held-out-week block CV cannot be evaluated on a fit that carries the term**", cr, fixed = TRUE) &&
       grepl("| D55 | **On a boat day with no OSP count the per-day effect's premise does not hold", cr, fixed = TRUE) &&
       grepl("| 2026-11-19 | the B80 runner's eligibility reading (R1) took every row of `convergence_report.csv` as a fit", cr, fixed = TRUE) &&
@@ -8879,9 +8879,9 @@ local({
   chk("B90: the register has the B90 row, D57 and D58 open, and today's defect rows; the campaign has 1z.24 with its anchor; the status table lists both items",
       grepl("| B90 | **Housekeeping review of the branch while waiting for OSP:", cr, fixed = TRUE) &&
       grepl("| D57 | **The shore fits run their shared turnover with a day spread nobody chose for the shore:", cr, fixed = TRUE) && grepl("| D58 | **The effort predictive checks omit the per-day effort factor:", cr, fixed = TRUE) &&
-      grepl("**OPEN, measured 2026-11-27 under a rule committed first (`d8fa451`)", cr, fixed = TRUE) && sum(grepl("^\\| 2026-11-27 \\|", strsplit(cr, "\n")[[1]])) == 6L &&
+      grepl("Measured 2026-11-27 under a rule committed first (`d8fa451`)", cr, fixed = TRUE) && sum(grepl("^\\| 2026-11-27 \\|", strsplit(cr, "\n")[[1]])) == 6L &&
       grepl("### 1z.24 Housekeeping while waiting for OSP: the documents read against the code; D57 and D58 opened (2026-11-27)", vc, fixed = TRUE) && grepl("the D58 rule `d8fa451`", vc, fixed = TRUE) &&
-      grepl("| **Matt** | D58 (found 2026-11-27) |", ps, fixed = TRUE) && grepl("| **Matt** | D57 (found 2026-11-27) |", ps, fixed = TRUE))
+      grepl("| D58 (found 2026-11-27, closed by B97) |", ps, fixed = TRUE) && grepl("| **Matt** | D57 (found 2026-11-27) |", ps, fixed = TRUE))
   chk("B90: no document calls the shared turnover boat-only as a present fact (run_config.R, the method document, the guidance)",
       !grepl("THE FEATURE IS BOAT-ONLY IN EFFECT", rc, fixed = TRUE) && !grepl("**That floor is what makes the\nfeature boat-only in effect**", md, fixed = TRUE) &&
       !grepl("which is what makes the shared turnover boat-only)", cl, fixed = TRUE) && grepl("**For the shore the floor is waived whenever the shore centre is derived**", md, fixed = TRUE))
@@ -9052,6 +9052,30 @@ local({
   chk("D58: both reports show the day-effect share and say which rows are day-integrated",
       all(vapply(c("01_BSS_models/BSS-GH-pooled-CPUE-model.Rmd", "01_BSS_models/BSS-GH-gear-type-CPUE-model.Rmd"), function(f) { t <- rdf(f)
         grepl("`Day effect`  = round(share_day_effect, 2),", t, fixed = TRUE) && grepl("over-cover by construction, are in ppc_calibrationcond_<fit>.csv.", t, fixed = TRUE) }, logical(1))))
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md")
+  chk("B97 pointers: the register (B97 done, D58 closed, the defect row fixed, D32 waits, D51's premise confirmed), the status document, the campaign's Section 1z.27 and anchor, the method document, the how-to, the READMEs and the project guidance",
+      grepl("| B97 | **The effort predictive checks carry the per-day effort factor (D58, option (a), Matt's decision)**", cr, fixed = TRUE) && grepl("**READ 2026-12-09: ACCEPTED, every clause met**", cr, fixed = TRUE) &&
+      grepl("| **CLOSED 2026-12-09 (B97): Matt chose option (a)", cr, fixed = TRUE) && grepl("| FIXED 2026-12-09 (B97, Matt's option (a) for D58)", cr, fixed = TRUE) &&
+      grepl("| **MATT, 2026-12-09: WAIT (\"D32 - wait\").", cr, fixed = TRUE) && grepl("| **PREMISE CONFIRMED BY MATT 2026-12-09 (\"the sampler only counts float 20\")", cr, fixed = TRUE) &&
+      grepl("| **nobody: done 2026-12-09** | D58 (found 2026-11-27, closed by B97)", ps, fixed = TRUE) && grepl("| **OSP (Matt, 2026-12-09: wait)** | D32", ps, fixed = TRUE) &&
+      grepl("### 1z.27 D58 repaired: the effort predictive checks carry the per-day effort factor (2026-12-09)", vc, fixed = TRUE) && grepl("read in the commit that lands this section; 1z.27) |", vc, fixed = TRUE) &&
+      grepl("- **2026-12-09.** B97 (D58 closed, Matt's option (a)).", rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md"), fixed = TRUE) &&
+      grepl("> ## UPDATE (2026-12-09): the per-day effort effect is a FOURTH share (D58 closed, B97)", rdf("07_documentation/effort_overdispersion_diagnostic_HOWTO.md"), fixed = TRUE) &&
+      grepl("`ppc_calibrationcond_*`, `ppc_byobscond_*`", rdf("05_output/README.md"), fixed = TRUE) && grepl("| `desk_d58_ppc_check_2026-12-09.R` |", rdf("06_diagnostics/README.md"), fixed = TRUE) &&
+      grepl("D58, CLOSED 2026-12-09 (B97, Matt's option (a))", rdf("07_documentation/CLAUDE.md"), fixed = TRUE) && grepl("| 2026-12-09 | both | No model change. The effort predictive checks carry the per-day effort factor (B97", rdf("README.md"), fixed = TRUE))
+  k <- "05_output/d58_ppc_check_2026-12-09.csv"
+  if (file.exists(k)) {
+    d <- utils::read.csv(k, stringsAsFactors = FALSE); j <- d[!is.na(d$pass), ]
+    chk("B97: the kept read of the rule shows every clause met on both tracks (30 judged rows over clauses 1 to 5) and the PIT-bias flag gone from the boat all-gear fit",
+        nrow(j) == 30L && all(j$pass) && setequal(unique(j$clause), as.character(1:5)) && grepl("^ACCEPTED", d$verdict[1]) &&
+        all(vapply(grep("private_boat_all_gear_Dungeness_Kept: the adequacy flags", d$what), function(i) !grepl("flag_pit_bias", sub(";.*", "", d$observed[i])) && grepl("flag_pit_bias", sub(".*B89:", "", d$observed[i])), logical(1))))
+  } else skp("B97: the kept read of the rule", k)
+  for (tr in c("pooled-CPUE-2024-25", "gear-type-CPUE-model-2024-25")) { dd <- file.path("05_output/20261209", tr)
+    if (dir.exists(dd)) chk(sprintf("B97: the re-rendered %s folder holds the conditional tables for the two all-gear fits only, and a day-effect share in every decomposition", tr),
+        setequal(sub("_Dungeness_Kept.csv", "", sub("ppc_calibrationcond_", "", list.files(dd, pattern = "^ppc_calibrationcond_"))), c("shore_all_gear", "private_boat_all_gear")) &&
+        length(list.files(dd, pattern = "^ppc_byobscond_")) == 2L &&
+        all(vapply(list.files(dd, pattern = "^effort_overdispersion_decomp_", full.names = TRUE), function(f) "share_day_effect" %in% names(utils::read.csv(f)), logical(1))))
+    else skp("B97: the re-rendered folder", dd) }
   ck <- "06_diagnostics/desk_d58_ppc_check_2026-12-09.R"
   chk("D58: the repair's rule is in its check script, which reads a re-render against B89 and fits nothing",
       file.exists(ck) && grepl("THE RULE, WRITTEN AND COMMITTED WITH THE CODE, BEFORE THE RE-RENDER WAS RUN.", rdf(ck), fixed = TRUE) &&
