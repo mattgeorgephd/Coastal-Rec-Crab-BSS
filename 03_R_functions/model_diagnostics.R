@@ -326,11 +326,16 @@ bss_ppc_calibration <- function(fit, stan_data, n_draws_use = 400, seed = 1) {
   # bit-reproducible for every earlier run. The mixture arithmetic lives in
   # 03_R_functions/zinb_ppc.R, shared with pit_block() in save_run_diagnostics.R so the
   # aggregate and per-observation files cannot drift apart again.
-  calib <- function(mu_mat, y, size_vec, theta = NULL) {
+  # D58 (2026-12-09): `sig` is NULL for every stream except the gear and trailer streams of a
+  # fit that carries the per-day effort effect, scored DAY-INTEGRATED: mu_mat is then the
+  # count's level WITHOUT the day factor and sig the sigma_uE draws, and the PIT integrates
+  # the deviation out (zinb_ppc.R). NULL is the arithmetic of every earlier run, unchanged.
+  calib <- function(mu_mat, y, size_vec, theta = NULL, sig = NULL) {
     nobs <- length(y); cov50 <- cov95 <- pit <- rep(NA_real_, nobs)
     for (i in seq_len(nobs)) {
       mu_i <- pmax(mu_mat[, i], 1e-8)
       keep <- is.finite(mu_i) & is.finite(size_vec)
+      if (!is.null(sig)) keep <- keep & is.finite(sig)
       if (sum(keep) < 20) next
       mu_k <- mu_i[keep]; sz_k <- size_vec[keep]
       th_k <- if (is.null(theta)) NULL else theta[keep]
@@ -344,7 +349,10 @@ bss_ppc_calibration <- function(fit, stan_data, n_draws_use = 400, seed = 1) {
       yp <- stats::rnbinom(sum(keep), mu = mu_k, size = sz_k)
       yp <- yp[is.finite(yp)]
       if (length(yp) < 20) next
-      pit[i]   <- bss_zi_pit(y[i], mu_k, sz_k, th_k)
+      pit[i]   <- if (is.null(sig)) bss_zi_pit(y[i], mu_k, sz_k, th_k) else {
+        e <- bss_day_effect_expand(mu_k, sz_k, sig[keep], de_grid)
+        bss_zi_pit(y[i], e$mu, e$size, w = e$w)
+      }
       # 2026-09-01 FIX. Coverage is now read off the RANDOMIZED PIT, not off a quantile
       # interval of the simulated draws.
       #
@@ -382,13 +390,23 @@ bss_ppc_calibration <- function(fit, stan_data, n_draws_use = 400, seed = 1) {
          pit = pit[usable])
   }
 
-  parts <- list()
-  if (stan_data$Gear_n > 0)
-    parts$gear    <- calib(lamE[, stan_data$day_Gear, drop = FALSE] * RG,
-                           stan_data$Gear_I, rE)
-  if (stan_data$T_n > 0 && !is.null(RT))
-    parts$trailer <- calib(lamE[, stan_data$day_T, drop = FALSE] * RT,
-                           stan_data$T_I, rE)
+  # D58 (2026-12-09): the per-day effort effect (A39). NULL on a fit without it, and then
+  # nothing below differs from the earlier code. On a fit with it, the gear and trailer rows
+  # of `summary` are DAY-INTEGRATED and `conditional` holds the same table with those two
+  # rows scored at each day's fitted deviation, the likelihood's own mean (zinb_ppc.R).
+  de <- bss_day_effect_draws(fit, stan_data, use)
+  de_grid <- if (is.null(de)) NULL else bss_day_effect_grid()
+  parts <- list(); cond <- list()
+  if (stan_data$Gear_n > 0) {
+    mu0 <- lamE[, stan_data$day_Gear, drop = FALSE] * RG
+    parts$gear <- calib(mu0, stan_data$Gear_I, rE, sig = de$sig)
+    if (!is.null(de)) cond$gear <- calib(mu0 * bss_day_effect_factor(de, stan_data$Eday_Gear), stan_data$Gear_I, rE)
+  }
+  if (stan_data$T_n > 0 && !is.null(RT)) {
+    mu0 <- lamE[, stan_data$day_T, drop = FALSE] * RT
+    parts$trailer <- calib(mu0, stan_data$T_I, rE, sig = de$sig)
+    if (!is.null(de)) cond$trailer <- calib(mu0 * bss_day_effect_factor(de, stan_data$Eday_T), stan_data$T_I, rE)
+  }
   # improvement 2.2 (2026-08-27): the OSP stream was the one observation stream with NO
   # posterior-predictive check, which is why the scale conflict it carries had to be
   # inferred from the TRAILER PIT rather than read off directly. The OSP mean mirrors the
@@ -421,11 +439,17 @@ bss_ppc_calibration <- function(fit, stan_data, n_draws_use = 400, seed = 1) {
                            bss_zi_theta_draws(fit, stan_data, use))
   if (length(parts) == 0) return(NULL)
 
-  summ <- do.call(rbind, lapply(names(parts), function(nm)
-    cbind(data_type = nm, parts[[nm]]$summary)))
-  pit_long <- do.call(rbind, lapply(names(parts), function(nm)
-    data.frame(data_type = nm, pit = parts[[nm]]$pit)))
-  list(summary = summ, pit = pit_long)
+  tabulate_parts <- function(pp) list(
+    summary = do.call(rbind, lapply(names(pp), function(nm) cbind(data_type = nm, pp[[nm]]$summary))),
+    pit = do.call(rbind, lapply(names(pp), function(nm) data.frame(data_type = nm, pit = pp[[nm]]$pit))))
+  out <- tabulate_parts(parts)
+  if (!is.null(de) && length(cond)) {
+    # the conditional table: the same streams in the same order, gear and trailer replaced
+    pc <- parts; for (nm in names(cond)) pc[[nm]] <- cond[[nm]]
+    out$conditional <- tabulate_parts(pc)
+    out$effort_mean <- "day_integrated"
+  }
+  out
 }
 
 # --- 4. Write all diagnostics for one fit -----------------------------------
@@ -463,6 +487,14 @@ write_bss_diagnostics <- function(fit, stan_data, label, output_dir, fit_method 
       utils::write.csv(ppc$summary,
                        file.path(output_dir, sprintf("ppc_calibration_%s.csv", label)),
                        row.names = FALSE)
+      # D58 (2026-12-09): on a fit with the per-day effort effect the gear and trailer rows
+      # above are day-integrated, and the conditional table is written beside them.
+      if (!is.null(ppc$conditional)) {
+        utils::write.csv(ppc$conditional$summary,
+                         file.path(output_dir, sprintf("ppc_calibrationcond_%s.csv", label)),
+                         row.names = FALSE)
+        cat("    [diag] per-day effort effect: the gear and trailer rows are day-integrated; the conditional table is ppc_calibrationcond_*\n")
+      }
       cat("    [diag] PPC coverage (nominal 50/95):\n")
       for (k in seq_len(nrow(ppc$summary)))
         cat(sprintf("      %-8s 50%%=%.0f%%  95%%=%.0f%%  (n=%d)\n",

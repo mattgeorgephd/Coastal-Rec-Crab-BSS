@@ -1118,7 +1118,7 @@ local({
 
   t2 <- paste(readLines("03_R_functions/model_diagnostics.R", warn = FALSE), collapse = "\n")
   chk("ppc: the aggregate PIT is the EXACT expectation, so the two files agree exactly",
-      grepl("pit[i]   <- bss_zi_pit(y[i], mu_k, sz_k, th_k)", t2, fixed = TRUE))
+      grepl("pit[i]   <- if (is.null(sig)) bss_zi_pit(y[i], mu_k, sz_k, th_k) else {", t2, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------------------
@@ -8998,6 +8998,64 @@ local({
   chk("B96: pull request #10's description is archived with its banner and indexed",
       file.exists(a) && grepl("> **ARCHIVED: MERGED 2026-12-08.**", rdf(a), fixed = TRUE) && grepl("merge commit `8c418ce`, from head `2dd92a7`", rdf(a), fixed = TRUE) &&
       grepl("| `archive/PR-10-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE))
+})
+
+# ---------- D58 (2026-12-09): the effort predictive checks carry the per-day effort factor ----------
+local({
+  source("03_R_functions/zinb_ppc.R", local = TRUE); source("03_R_functions/diagnose_effort_overdispersion.R", local = TRUE)
+  if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a)) b else a
+  .had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE); .old <- if (.had) get(".Random.seed", envir = globalenv()) else NULL
+  on.exit(if (.had) assign(".Random.seed", .old, envir = globalenv()), add = TRUE)
+  set.seed(58); nd <- 400
+  mu0 <- stats::rlnorm(nd, log(3), 0.2); r <- stats::rlnorm(nd, log(4), 0.2); s <- abs(stats::rnorm(nd, 0.8, 0.1))
+  chk("D58: without weights the PIT, the zero bin and the one bin are the earlier arithmetic to the bit, and equal weights reproduce them",
+      identical(bss_zi_pit(3, mu0, r), mean(stats::pnbinom(2, size = r, mu = mu0) + 0.5 * stats::dnbinom(3, size = r, mu = mu0))) &&
+      identical(bss_zi_p_zero(mu0, r), mean(stats::dnbinom(0, size = r, mu = mu0))) && identical(bss_zi_p_k(1L, mu0, r), mean(stats::dnbinom(1, size = r, mu = mu0))) &&
+      abs(bss_zi_pit(3, mu0, r, w = rep(1 / nd, nd)) - bss_zi_pit(3, mu0, r)) < 1e-12)
+  K <- 2000; z <- matrix(stats::rnorm(nd * K), nd); m <- as.vector(mu0 * exp(s * z - 0.5 * s^2))
+  gaps <- vapply(c(0, 1, 3, 12), function(y) { e <- bss_day_effect_expand(mu0, r, s); abs(bss_zi_pit(y, e$mu, e$size, w = e$w) - bss_zi_pit(y, m, rep(r, K))) }, numeric(1))
+  e <- bss_day_effect_expand(mu0, r, s)
+  chk("D58: the day-integrated PIT by quadrature agrees with 2,000 simulated deviations per draw to 0.002 at counts of 0, 1, 3 and 12; the weights sum to one and the factor has mean one on the grid",
+      all(gaps < 0.002) && abs(sum(e$w) - 1) < 1e-12 && abs(sum(e$w * e$mu) / mean(mu0) - 1) < 1e-8 && length(e$mu) == nd * length(bss_day_effect_grid()$z))
+  chk("D58: halving the quadrature grid moves the integrated PIT by less than 1e-8, and the integrated PIT differs from the one without the factor",
+      all(vapply(c(0, 3, 12), function(y) bss_day_effect_grid_gap(y, mu0, r, s), numeric(1)) < 1e-8) &&
+      abs(bss_zi_pit(0, e$mu, e$size, w = e$w) - bss_zi_pit(0, mu0, r)) > 0.02)
+  de <- list(sig = s, U = matrix(stats::rnorm(nd * 3), nd))
+  f <- bss_day_effect_factor(de, c(2L, 2L, 3L))
+  chk("D58: the fitted day factor is exp(sigma_uE uE_raw[eday] - sigma_uE^2 / 2) per draw and count, counts of one day share it, and an index outside uE_raw stops",
+      identical(dim(f), c(as.integer(nd), 3L)) && identical(f[, 1], f[, 2]) && isTRUE(all.equal(f[, 3], exp(s * de$U[, 3] - 0.5 * s^2))) &&
+      inherits(try(bss_day_effect_factor(de, 4L), silent = TRUE), "try-error") && inherits(try(bss_day_effect_factor(de, 0L), silent = TRUE), "try-error"))
+  chk("D58: a fit without the per-day effort effect has no day-effect draws (NULL, nothing extracted), so the three diagnostics take the earlier code",
+      is.null(bss_day_effect_draws(NULL, list(effort_day_effect = 0L), 1:10)) && is.null(bss_day_effect_draws(NULL, list(), 1:10)) &&
+      inherits(try(bss_day_effect_draws(NULL, list(effort_day_effect = 1L), 1:10), silent = TRUE), "try-error"))
+  lam <- cbind(mu0, 2 * mu0); R <- rep(1, nd)
+  d0 <- .eod_decompose(lam, 1:2, R, r); d1 <- .eod_decompose(lam, 1:2, R, r, sig = s)
+  three <- colMeans(lam) + colMeans(lam^2 / r) + pmax(colMeans(lam^2) - colMeans(lam)^2, 0)
+  chk("D58: without the effect the variance decomposition is the three-part one to the bit, with a day-effect share of exactly 0",
+      identical(d0$byobs$V_total, unname(three)) && identical(d0$share_day_effect, 0) && all(d0$byobs$V_day_effect == 0) &&
+      abs(d0$share_poisson + d0$share_nb_overdisp + d0$share_latent - 1) < 1e-12)
+  Y <- stats::rnbinom(nd * K, mu = m, size = rep(r, K))
+  chk("D58: with the effect the four parts are E[mu], E[mu^2 exp(s^2) / r], E[mu^2 (exp(s^2) - 1)] and Var(mu), they sum to the total, the shares to one, and the total is the simulated variance of a count on a new day within 3%",
+      isTRUE(all.equal(d1$byobs$V_nb_overdisp, unname(colMeans(lam^2 * exp(s^2) / r)))) && isTRUE(all.equal(d1$byobs$V_day_effect, unname(colMeans(lam^2 * (exp(s^2) - 1))))) &&
+      identical(d1$byobs$V_poisson, d0$byobs$V_poisson) && identical(d1$byobs$V_latent, d0$byobs$V_latent) &&
+      isTRUE(all.equal(d1$byobs$V_total, d1$byobs$V_poisson + d1$byobs$V_nb_overdisp + d1$byobs$V_day_effect + d1$byobs$V_latent)) &&
+      abs(d1$share_poisson + d1$share_nb_overdisp + d1$share_latent + d1$share_day_effect - 1) < 1e-12 && d1$share_day_effect > 0 &&
+      abs(d1$byobs$V_total[1] / stats::var(Y) - 1) < 0.03)
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  md <- rdf("03_R_functions/model_diagnostics.R"); sr <- rdf("03_R_functions/save_run_diagnostics.R"); eo <- rdf("03_R_functions/diagnose_effort_overdispersion.R")
+  chk("D58: the three diagnostics read the per-day effect through the one helper, score the gear and trailer streams day-integrated and write the conditional tables beside them",
+      grepl("de <- bss_day_effect_draws(fit, stan_data, use)", md, fixed = TRUE) && grepl("de <- bss_day_effect_draws(fit, stan_data, use_pit)", sr, fixed = TRUE) &&
+      grepl("de <- bss_day_effect_draws(fit, stan_data, use)", eo, fixed = TRUE) && grepl("sig = de$sig)", eo, fixed = TRUE) &&
+      lengths(regmatches(md, gregexpr("sig = de$sig)", md, fixed = TRUE))) == 2L && lengths(regmatches(sr, gregexpr("sig = de$sig)", sr, fixed = TRUE))) == 2L &&
+      grepl("ppc_calibrationcond_%s.csv", md, fixed = TRUE) && grepl("ppc_byobscond_%s.csv", sr, fixed = TRUE) &&
+      grepl("bss_day_effect_factor(de, stan_data$Eday_Gear)", md, fixed = TRUE) && grepl("bss_day_effect_factor(de, stan_data$Eday_T)", sr, fixed = TRUE))
+  chk("D58: both reports show the day-effect share and say which rows are day-integrated",
+      all(vapply(c("01_BSS_models/BSS-GH-pooled-CPUE-model.Rmd", "01_BSS_models/BSS-GH-gear-type-CPUE-model.Rmd"), function(f) { t <- rdf(f)
+        grepl("`Day effect`  = round(share_day_effect, 2),", t, fixed = TRUE) && grepl("over-cover by construction, are in ppc_calibrationcond_<fit>.csv.", t, fixed = TRUE) }, logical(1))))
+  ck <- "06_diagnostics/desk_d58_ppc_check_2026-12-09.R"
+  chk("D58: the repair's rule is in its check script, which reads a re-render against B89 and fits nothing",
+      file.exists(ck) && grepl("THE RULE, WRITTEN AND COMMITTED WITH THE CODE, BEFORE THE RE-RENDER WAS RUN.", rdf(ck), fixed = TRUE) &&
+      !grepl("stan(", gsub("#[^\n]*", "", rdf(ck)), fixed = TRUE))
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))

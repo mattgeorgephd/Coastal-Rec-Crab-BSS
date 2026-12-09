@@ -281,13 +281,26 @@ write_fit_extended_diagnostics <- function(fit, stan_data, days_ss, label, outpu
     # and the NULL path is the pre-2026-09-04 NB2 arithmetic unchanged. See
     # 03_R_functions/zinb_ppc.R for why the mixture PIT needs a separate y == 0 branch
     # and for what the NB2-only version cost on the 2026-09-03 Z1 stage.
-    pit_block <- function(days, y, mu_mat, size, theta = NULL) {
+    # D58 (2026-12-09): `sig` is NULL except for the gear and trailer streams of a fit that
+    # carries the per-day effort effect, scored DAY-INTEGRATED (mu_mat the level without the
+    # day factor, sig the sigma_uE draws; zinb_ppc.R). fitted_mean is then the level, which
+    # is the integrated mean because the factor has mean one. NULL is the earlier arithmetic.
+    pit_block <- function(days, y, mu_mat, size, theta = NULL, sig = NULL) {
       no <- length(y); pit <- fit_mean <- p_zero <- p_one <- rep(NA_real_, no)
       for (i in seq_len(no)) {
         mu <- pmax(mu_mat[, i], 1e-8); keep <- is.finite(mu) & is.finite(size)
+        if (!is.null(sig)) keep <- keep & is.finite(sig)
         if (sum(keep) < 20) next
         mu <- mu[keep]; sz <- size[keep]
         th <- if (is.null(theta)) NULL else theta[keep]
+        if (!is.null(sig)) {
+          e <- bss_day_effect_expand(mu, sz, sig[keep], de_grid)
+          pit[i] <- bss_zi_pit(y[i], e$mu, e$size, w = e$w)
+          fit_mean[i] <- mean(mu)
+          p_zero[i] <- bss_zi_p_zero(e$mu, e$size, w = e$w)
+          p_one[i]  <- bss_zi_p_k(1L, e$mu, e$size, w = e$w)
+          next
+        }
         pit[i] <- bss_zi_pit(y[i], mu, sz, th)
         # The MIXTURE mean (1 - theta) * mu, so fitted_mean stays comparable with the
         # observation; under NB2 theta is 0 and this is mu, exactly as before.
@@ -312,15 +325,30 @@ write_fit_extended_diagnostics <- function(fit, stan_data, days_ss, label, outpu
                  in_50 = pit >= 0.25 & pit <= 0.75,
                  in_95 = pit >= 0.025 & pit <= 0.975)
     }
-    parts <- list()
-    if (!is.null(stan_data$Gear_n) && stan_data$Gear_n > 0)
+    # D58 (2026-12-09): NULL on a fit without the per-day effort effect, and then the gear
+    # and trailer rows are the earlier ones. With it they are day-integrated, and `cond`
+    # holds the same two streams at each day's fitted deviation for ppc_byobscond_*.
+    de <- bss_day_effect_draws(fit, stan_data, use_pit)
+    de_grid <- if (is.null(de)) NULL else bss_day_effect_grid()
+    parts <- list(); cond <- list()
+    if (!is.null(stan_data$Gear_n) && stan_data$Gear_n > 0) {
+      mu0 <- lamE[, stan_data$day_Gear, drop = FALSE] * RG
       parts$gear <- cbind(data_type = "gear",
+                          pit_block(stan_data$day_Gear, stan_data$Gear_I, mu0, rE, sig = de$sig))
+      if (!is.null(de)) cond$gear <- cbind(data_type = "gear",
                           pit_block(stan_data$day_Gear, stan_data$Gear_I,
-                                    lamE[, stan_data$day_Gear, drop = FALSE] * RG, rE))
-    if (!is.null(stan_data$T_n) && stan_data$T_n > 0 && !is.null(RT))
+                                    mu0 * bss_day_effect_factor(de, stan_data$Eday_Gear), rE))
+      gap_src <- list(mu0 = mu0, y = stan_data$Gear_I)
+    }
+    if (!is.null(stan_data$T_n) && stan_data$T_n > 0 && !is.null(RT)) {
+      mu0 <- lamE[, stan_data$day_T, drop = FALSE] * RT
       parts$trailer <- cbind(data_type = "trailer",
+                             pit_block(stan_data$day_T, stan_data$T_I, mu0, rE, sig = de$sig))
+      if (!is.null(de)) cond$trailer <- cbind(data_type = "trailer",
                              pit_block(stan_data$day_T, stan_data$T_I,
-                                       lamE[, stan_data$day_T, drop = FALSE] * RT, rE))
+                                       mu0 * bss_day_effect_factor(de, stan_data$Eday_T), rE))
+      gap_src <- list(mu0 = mu0, y = stan_data$T_I)
+    }
     # 2026-09-01: the OSP stream. It has had an aggregate PPC since 2026-08-27 but no
     # per-observation rows, so it was the one stream whose calibration could NOT be
     # cross-checked against the randomized statistic. That mattered: the Stage 5 daily-AR
@@ -357,6 +385,18 @@ write_fit_extended_diagnostics <- function(fit, stan_data, days_ss, label, outpu
       df <- do.call(rbind, parts)
       utils::write.csv(df, file.path(output_dir, sprintf("ppc_byobs_%s.csv", label)),
                        row.names = FALSE)
+      if (!is.null(de) && length(cond)) {
+        pc <- parts; for (nm in names(cond)) pc[[nm]] <- cond[[nm]]
+        utils::write.csv(do.call(rbind, pc), file.path(output_dir, sprintf("ppc_byobscond_%s.csv", label)),
+                         row.names = FALSE)
+        # the grid check, on the count with the largest level: the integral on every other node
+        gap <- tryCatch({
+          j <- which.max(colMeans(gap_src$mu0)); k <- is.finite(gap_src$mu0[, j]) & is.finite(rE) & is.finite(de$sig)
+          bss_day_effect_grid_gap(gap_src$y[j], pmax(gap_src$mu0[k, j], 1e-8), rE[k], de$sig[k])
+        }, error = function(e) NA_real_)
+        if (is.finite(gap) && gap > 1e-4)
+          bss_warn("effort PPC", sprintf("%s: halving the quadrature grid of the per-day effort deviation moves a PIT by %.3g (above 1e-4); read ppc_byobs_* and ppc_calibration_* with that in mind", label, gap))
+      }
     }
   })
 
