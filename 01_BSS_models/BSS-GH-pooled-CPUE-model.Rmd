@@ -1070,7 +1070,7 @@ The design-based estimator: it averages the sampled days within each week by day
 - an unsampled cell's **CPUE** is that month's ratio of sums (`pe_empty_stratum = "local"`), matching the scale of the effort fill. Whether that is the right fill is an open question (CHANGE_REGISTER D19).
 - an unsampled or singleton cell's **variance** (`pe_variance = "impute_aware"`): a singleton cell borrows its donor's spread (the collapsed-stratum estimator), an imputed cell carries the donor mean's sampling variance plus a between-cell surrogate, and the component SE carries the covariances between cells that share a donor (B44). `effort_se_sampled_only` in the CSV keeps the sampled-cells-only arithmetic.
 
-The point estimate is unaffected by the third setting. **This is not PE-only bookkeeping**: a component whose gate fails reports its PE point in the port total as a constant, so these settings reach the headline whenever a component falls back.
+The point estimate is unaffected by the third setting. **This is not PE-only bookkeeping**: a component whose gate fails reports its PE in the port total, as seeded draws around the PE point with its catch SE (B73), so these settings reach the headline and its interval whenever a component falls back.
 
 ```{r pe-estimates, results='hide'}
 # ---- 7.2 PE ESTIMATES ----
@@ -3229,7 +3229,7 @@ if (!is.null(.pi_tab) && nrow(.pi_tab)) {
 
 ### 11.7 Leave-one-week-out cross-validation of the effort streams
 
-Pointwise LOO scores single days, but the model's job is to fill whole unsampled stretches. The block cross-validation (`loo_block_<stream>_<fit>.csv`, B39) leaves out each week in turn and scores the effort stream there by PSIS. A low reliable share (Pareto k > 0.7 on many weeks) means the week-level score cannot be trusted for that stream; where it is reliable, the elpd per observation is comparable between runs on the same data.
+Pointwise LOO scores single days, but the model's job is to fill whole unsampled stretches. The block cross-validation (`loo_block_<stream>_<fit>.csv`, B39) leaves out each week in turn and scores the effort stream there by PSIS. A low reliable share (Pareto k > 0.7 on many weeks) means the week-level score cannot be trusted for that stream; where it is reliable, the elpd per observation is comparable between runs on the same data. On a fit that carries the per-day effort effect the gear and trailer rows are DAY-INTEGRATED (D54, B85): each sampled day's deviation is integrated out of the importance ratio and the score, so those rows score sampled days and their `Observations` count days; the conditional table, unusable on most weeks of such a fit, is written beside it as `loo_blockcond_<stream>_<fit>.csv`, and `blockcv_checks_<fit>.csv` holds the two checks the writer makes.
 
 ```{r blockcv-show, echo=FALSE}
 .bcv <- read_fit_outputs("loo_block")
@@ -3240,7 +3240,7 @@ if (!is.null(.bcv) && nrow(.bcv)) {
     dplyr::summarise(Weeks = dplyr::n(), Observations = sum(n_obs), `Reliable weeks` = sum(reliable %in% TRUE),
                      `elpd (sum)` = round(sum(elpd_block), 1), `elpd per obs` = round(sum(elpd_block) / max(sum(n_obs), 1), 3),
                      `worst Pareto k` = round(max(pareto_k, na.rm = TRUE), 2), .groups = "drop")
-  report_table(.bcv_s, caption = "Leave-one-week-out PSIS cross-validation by fit and effort stream (the joint row leaves out every boat stream of the week together).")
+  report_table(.bcv_s, caption = "Leave-one-week-out PSIS cross-validation by fit and effort stream (the joint row leaves out every boat stream of the week together; on a fit with the per-day effect the gear and trailer rows score sampled days, their deviations integrated out).")
 } else cat("_No block cross-validation output this run._")
 ```
 

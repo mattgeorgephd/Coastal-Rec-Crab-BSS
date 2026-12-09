@@ -88,3 +88,6 @@ README-APPLY*.md
 # exception and is tracked.
 07_documentation/*.html
 07_documentation/development_notes/*.html
+
+# --- setup_environment.R writes its findings here; machine-local ---
+setup_report.txt
