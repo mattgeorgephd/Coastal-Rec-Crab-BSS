@@ -2043,8 +2043,8 @@ local({
   chk("shipped: tau_boat_prior_mu = \"calibration\"", identical(rc$tau_boat_prior_mu, "calibration"))
   chk("shipped: tau_boat_prior_sigma = 0.5 (wide, because the overlap is in the likelihood too)",
       identical(rc$tau_boat_prior_sigma, 0.5))
-  chk("shipped: shared_tau_sigma is the per-population setting of A43 (2026-12-09; the scalar 0.15 until then), the boat still at 0.15, with the mean-one day deviation",
-      identical(rc$shared_tau_sigma, list(shore = 0.35, private_boat = 0.15)) && identical(rc$shared_tau_day_mean_one, TRUE))
+  chk("shipped: shared_tau_sigma is the scalar 0.15 on both populations with the mean-one day deviation (A44, 2026-12-09, Matt's (c) alone; A43's list(shore = 0.35, private_boat = 0.15) shipped for one render, B99)",
+      identical(rc$shared_tau_sigma, 0.15) && identical(rc$shared_tau_day_mean_one, TRUE))
   chk("shipped: tau sensitivity grid brackets the calibration",
       min(rc$tau_sensitivity_grid) < 2.7 && max(rc$tau_sensitivity_grid) > 3.0)
 })
@@ -8507,24 +8507,24 @@ local({
       grepl("**The rule certifies neither the derivation nor the fit.**", cr, fixed = TRUE) &&
       grepl("**BESIDE THE RULE (added after the first table was seen; evidence, not verdict).**", cr, fixed = TRUE) &&
       grepl("**The rule's own shortcomings, on the record:**", cr, fixed = TRUE))
-  chk("B78 register: D50's shore effort half is marked examined, D51 is OPEN for Matt with options (a) to (d) and a recommendation, and D52 records the count schedule and the three smaller findings",
+  chk("B78 register: D50's shore effort half is marked examined, D51 carries options (a) to (d) and the recommendation as written while it was open (closed 2026-12-09 on (a), B100), and D52 records the count schedule and the three smaller findings",
       grepl("The shore EFFORT half EXAMINED 2026-11-18 (B78): the turnover difference is the fit's I/E likelihood reading low, not the derivation (D51)", cr, fixed = TRUE) &&
       grepl("| D51 | **The shore I/E likelihood compares Float 20's arrivals with both floats' presence, so it reads the turnover about 18% low wherever it binds**", cr, fixed = TRUE) &&
-      grepl("OPEN 2026-11-18: a decision for Matt among (a) to (d); nothing changed.", cr, fixed = TRUE) && grepl("**Recommendation: (b)**", cr, fixed = TRUE) &&
+      grepl("It was OPEN from 2026-11-18 as a decision for Matt among (a) to (d).", cr, fixed = TRUE) && grepl("**Recommendation: (b)**", cr, fixed = TRUE) &&
       grepl("| D52 | **On an I/E day the gear counts follow the tally's schedule, and the fit reads them as regular counts; three smaller things the same tally showed**", cr, fixed = TRUE))
   chk("B78 campaign and status: Section 1z.20 exists and is in the git-anchor table with both commits; the status box states the authoritative run's exposure and Tier 1 carries the decision",
       grepl("### 1z.20 The D50 shore turnover comparison: the fit's I/E likelihood reads one float against two (2026-11-18)", vc, fixed = TRUE) &&
       grepl("2026-11-18 (B78: the rule `8af6e2f`, the desk script and its tables `f2be2ff`,", vc, fixed = TRUE) && grepl("no fit; 1z.20)", vc, fixed = TRUE) &&   # 2026-11-19: the row now runs on to 1z.21, so the closing bar is no longer here
       grepl("2026-11-18: Section 1z.20: the D50 shore turnover desk comparison (B78)", vc, fixed = TRUE) &&
       grepl("> **A known exposure of this run, found 2026-11-18 (B78, D51; nothing changed).**", st, fixed = TRUE) &&
-      grepl("- **[NEW 2026-11-18, B78; D51 OPEN for Matt; D52 recorded] The shore I/E likelihood compares one float with two.**", st, fixed = TRUE))
+      grepl("- **[NEW 2026-11-18, B78; D51 CLOSED 2026-12-09 on Matt's option (a), leave it and state it, B100; D52 recorded] The shore I/E likelihood compares one float with two.**", st, fixed = TRUE))
   chk("B78 method and guides: the method document carries the caution beside the I/E likelihood and limitation 17, the season guide says what to expect until D51 is decided, the input README and CLAUDE.md carry the workbook quirk and D51, and both folder READMEs list the script and its tables",
-      grepl("> **The shore I/E likelihood compares one float with two (D51, found 2026-11-18; open).**", md, fixed = TRUE) &&
+      grepl("> **The shore I/E likelihood compares one float with two (D51, found 2026-11-18; left as it is and stated, Matt's option (a), 2026-12-09).**", md, fixed = TRUE) &&   # 2026-12-09 (B100): D51 closed
       grepl("**17. The shore I/E likelihood compares one float with two, and reads the turnover low wherever it binds (D51,", md, fixed = TRUE) &&
       grepl("posterior median 2.374 [1.98, 2.87], mean 2.386 (B99, the mean day's turnover since A43;", md, fixed = TRUE) && grepl("2.380 [1.97, 2.89] on B89 and B70, whose shore fits are identical;", md, fixed = TRUE) &&
-      grepl("Until\nD51 is decided, expect it on any season with many I/E days", ng, fixed = TRUE) &&
+      grepl("D51 was\ndecided on 2026-12-09 as leave it and state it (Matt's option (a), B100), so expect it on any season with\nmany I/E days", ng, fixed = TRUE) &&
       grepl("**`crabber_flow` in `ingress_egress.xlsx` is 0 on a day's first and last interval row**", ir, fixed = TRUE) &&
-      grepl("**D51 (open since 2026-11-18, B78, a decision for Matt; he confirmed on 2026-12-09 that the tally sampler counts Float 20 only, so the premise holds, and has not yet chosen among the options): the shore I/E LIKELIHOOD compares Float 20's arrivals", cl, fixed = TRUE) &&
+      grepl("**D51 (found 2026-11-18, B78; CLOSED 2026-12-09 on Matt's option (a), \"leave it and state it\", B100; he confirmed the same day that the tally sampler counts Float 20 only): the shore I/E LIKELIHOOD compares Float 20's arrivals", cl, fixed = TRUE) &&
       grepl("- **`crabber_flow` in `ingress_egress.xlsx` is 0 on each day's first and last interval row**", cl, fixed = TRUE) &&
       grepl("| `desk_shore_turnover_d50_2026-11-18.R` | **DESK, seconds, no MCMC** (B78, for D50 and D51).", dg, fixed = TRUE) &&
       grepl("`shore_turnover_d50_2026-11-18_{by_day,factors,by_count,by_season}.csv` are the D50 shore turnover desk comparison", orr, fixed = TRUE))
@@ -8573,7 +8573,7 @@ local({
       grepl("**The weakest link (B79):**", cr, fixed = TRUE) &&
       grepl("- **Addendum, 2026-11-19 (B79): the decision brief and two measurements made for it.**", vc, fixed = TRUE) &&
       grepl("**The decision brief (B79, 2026-11-19) is `D51-shore-ie-likelihood-brief-2026-11-19.md`:**", st, fixed = TRUE) &&
-      grepl("| `D51-shore-ie-likelihood-brief-2026-11-19.md` | **D51, open:**", dr, fixed = TRUE) &&
+      grepl("| `D51-shore-ie-likelihood-brief-2026-11-19.md` | **D51, closed 2026-12-09 on Matt's option (a), leave it and state it (B100); the brief recommended (b):**", dr, fixed = TRUE) &&
       grepl("| `desk_d51_brief_figures_2026-11-19.R` | **DESK, seconds, no MCMC** (B79).", dg, fixed = TRUE))
 })
 
@@ -9063,7 +9063,7 @@ local({
   chk("B97 pointers: the register (B97 done, D58 closed, the defect row fixed, D32 waits, D51's premise confirmed), the status document, the campaign's Section 1z.27 and anchor, the method document, the how-to, the READMEs and the project guidance",
       grepl("| B97 | **The effort predictive checks carry the per-day effort factor (D58, option (a), Matt's decision)**", cr, fixed = TRUE) && grepl("**READ 2026-12-09: ACCEPTED, every clause met**", cr, fixed = TRUE) &&
       grepl("| **CLOSED 2026-12-09 (B97): Matt chose option (a)", cr, fixed = TRUE) && grepl("| FIXED 2026-12-09 (B97, Matt's option (a) for D58)", cr, fixed = TRUE) &&
-      grepl("| **MATT, 2026-12-09: WAIT (\"D32 - wait\").", cr, fixed = TRUE) && grepl("| **PREMISE CONFIRMED BY MATT 2026-12-09 (\"the sampler only counts float 20\")", cr, fixed = TRUE) &&
+      grepl("| **MATT, 2026-12-09: WAIT (\"D32 - wait\").", cr, fixed = TRUE) && grepl("**PREMISE CONFIRMED BY MATT 2026-12-09 (\"the sampler only counts float 20\")", cr, fixed = TRUE) &&
       grepl("| **nobody: done 2026-12-09** | D58 (found 2026-11-27, closed by B97)", ps, fixed = TRUE) && grepl("| **OSP (Matt, 2026-12-09: wait)** | D32", ps, fixed = TRUE) &&
       grepl("### 1z.27 D58 repaired: the effort predictive checks carry the per-day effort factor (2026-12-09)", vc, fixed = TRUE) && grepl("read in the commit that lands this section; 1z.27); 2026-12-09 (B98, A43 and B99, D57:", vc, fixed = TRUE) &&
       grepl("- **2026-12-09.** B97 (D58 closed, Matt's option (a)).", rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md"), fixed = TRUE) &&
@@ -9143,13 +9143,13 @@ local({
       !is.null(md5) && nrow(md5) == 8L && all(md5$md5_this_render == md5$md5_B89) &&
       { m <- readLines("05_output/20261209/D57-off-reproduction/run_manifest_20261209_073108.txt", warn = FALSE); any(grepl("git sha     : e2ef393", m, fixed = TRUE)) && any(grepl("clean (the render ran on the committed tree)", m, fixed = TRUE)) })
   rc <- new.env(); sys.source("run_config.R", envir = rc); rc <- rc$run_config
-  chk("B99: the shipped file is the authoritative run's configuration on the two keys A43 moved",
-      identical(rc$shared_tau_sigma, list(shore = 0.35, private_boat = 0.15)) && identical(rc$shared_tau_day_mean_one, TRUE))
+  chk("B99 and A44: B99 ran A43's list (its fit summaries say so, above); the shipped file has since moved to A44's scalar 0.15 with the mean-one deviation kept",
+      identical(rc$shared_tau_sigma, 0.15) && identical(rc$shared_tau_day_mean_one, TRUE))
   cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
   vc <- rdf("07_documentation/development_notes/VALIDATION_CAMPAIGN.md"); cl <- rdf("07_documentation/CLAUDE.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
   chk("B99's records: the status box names it with the rule and says Matt has not yet seen the render; the register's A43, B98, B99 and D57 rows say so; campaign 1z.28 exists with its anchor",
       grepl("> ### THE AUTHORITATIVE RUN: B89'S METHOD WITH THE SHORE'S OWN DAY SPREAD AND A MEAN-ONE DAY DEVIATION AROUND THE SHARED TURNOVER (A43, D57), RENDERED ON THE CLOUD CONTAINER (B99)", ps, fixed = TRUE) &&
-      grepl("Matt chose the option; he has not yet seen this render.**", ps, fixed = TRUE) &&
+      grepl("Matt chose the option; on reading this render the same day he chose (c) alone (A44:", ps, fixed = TRUE) &&
       grepl("**ADOPTED BY ITS RULE 2026-12-09 ON MATT'S DECISION (\"D57 - B with c\"); THE AUTHORITATIVE RUN SINCE 2026-12-09 IS ITS RENDER, B99:", cr, fixed = TRUE) &&
       grepl("**BUILT 2026-12-09 AND SHOWN INERT WHEN OFF:", cr, fixed = TRUE) && grepl("| **DONE 2026-12-09: EVERY CLAUSE OF THE A43 RULE MET; THE AUTHORITATIVE RUN SINCE 2026-12-09** |", cr, fixed = TRUE) &&
       grepl("| **CLOSED 2026-12-09: option (b) with (c), Matt's decision (\"D57 - B with c\"),", cr, fixed = TRUE) &&
@@ -9165,6 +9165,35 @@ local({
       grepl("THE CROSS-CHECK OF THE AUTHORITATIVE RUN, -0.29% (B99)", rdf("07_documentation/BSS-GH-gear-type-CPUE-model-development-history.md"), fixed = TRUE) &&
       grepl("**The cross-check of the current authoritative run (B99, since 2026-12-09):**", rdf("07_documentation/BSS-GH-gear-type-CPUE-model-documentation.md"), fixed = TRUE) &&
       grepl("| `desk_d57_tau_day_check_2026-12-09.R` |", rdf("06_diagnostics/README.md"), fixed = TRUE) && grepl("is **B99, the authoritative run since 2026-12-09** (A43)", rdf("05_output/README.md"), fixed = TRUE))
+})
+
+# ---------- B100 (2026-12-09): D51 closed on option (a), leave it and state it; A44's rule ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  es <- new.env(); sys.source("03_R_functions/bss_run_warnings.R", envir = es); sys.source("03_R_functions/bss_effort_spec.R", envir = es)
+  es$bss_warn_reset()
+  m <- es$bss_note_shore_ie_one_float(TRUE, 4L, "shore", "all_gear")
+  n0 <- es$bss_note_shore_ie_one_float(TRUE, 0L, "shore", "ring_net_only"); n1 <- es$bss_note_shore_ie_one_float(FALSE, 3L, "private_boat", "all_gear")
+  lg <- es$bss_warn_log()
+  chk("B100 (D51): a shore fit that keeps its I/E stream writes ONE note naming the fit, its days, the mechanism and the decision; a fit without the stream and a boat fit write nothing",
+      is.character(m) && grepl("shore/all_gear (4 in-window tally day(s))", m, fixed = TRUE) && grepl("Float 20 only", m, fixed = TRUE) && grepl("about 18% low", m, fixed = TRUE) &&
+      grepl("CHANGE_REGISTER D51, option (a), 2026-12-09", m, fixed = TRUE) && is.null(n0) && is.null(n1) && nrow(lg) == 1L && lg$severity == "note" && lg$source == "I/E")
+  chk("B100 (D51): both preps call the one helper after every rule that can drop the stream, and pass it nothing that reaches Stan",
+      all(vapply(c("03_R_functions/prep_bss_crab_pooled.R", "03_R_functions/prep_bss_crab_gear.R"), function(f) { t <- rdf(f)
+        k <- regexpr("bss_note_shore_ie_one_float(is_shore, IE_n, population_name, gear_regime)", t, fixed = TRUE)
+        k > 0 && k > regexpr("under the shared-turnover refusal (A41)", t, fixed = TRUE) && k < regexpr("\n    IE_n *= IE_n,", t) }, logical(1))))
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md"); md <- rdf("07_documentation/BSS-GH-pooled-CPUE-model-documentation.md")
+  chk("B100 records: the register's D51 row is closed on option (a) with the B100 row, the status table lists it as done, limitation 17 says left as it is and stated, the guidance names the helper",
+      grepl("| B100 | **D51 closed on Matt's option (a), \"leave it and state it\":", cr, fixed = TRUE) && grepl("**CLOSED 2026-12-09 ON MATT'S OPTION (a), \"leave it and state it\" (B100):", cr, fixed = TRUE) &&
+      grepl("| **nobody: done 2026-12-09** | D51 (found 2026-11-18, closed by B100) |", ps, fixed = TRUE) &&
+      grepl("LEFT AS IT IS AND STATED by Matt's decision of 2026-12-09, option (a), B100).**", md, fixed = TRUE) && grepl("- **2026-12-09.** B100 (D51 closed, Matt's option (a), leave it and state it).", md, fixed = TRUE) &&
+      grepl("`bss_note_shore_ie_one_float()` in `bss_effort_spec.R`, called by both preps", rdf("07_documentation/CLAUDE.md"), fixed = TRUE))
+  ck <- "06_diagnostics/desk_a44_tau_mean_one_alone_check_2026-12-09.R"
+  chk("A44: the rule is in its check script, written before the render, with seven clauses (the boat fits byte-identical to B99's, the shore all-gear divergent share below B99's) and what is given up; the script fits nothing; the register has the row",
+      file.exists(ck) && grepl("THE RULE (A44), WRITTEN AND COMMITTED WITH THE KEY, BEFORE THE RENDER WAS RUN.", rdf(ck), fixed = TRUE) &&
+      grepl("(5) THE BOAT FITS ARE B99's, BYTE FOR BYTE:", rdf(ck), fixed = TRUE) && grepl("(7) THE REASON FOR THE CHANGE HOLDS:", rdf(ck), fixed = TRUE) &&
+      grepl("no clause is reworded after the read (Matt,\n# 2026-11-26: the rule stands)", rdf(ck), fixed = TRUE) && !grepl("stan(", gsub("#[^\n]*", "", rdf(ck)), fixed = TRUE) &&
+      grepl("| A44 | **THE MEAN-ONE DAY DEVIATION ALONE: THE SHORE'S DAY SPREAD BACK AT 0.15 (D57, Matt's choice of (c) alone on reading B99)**", cr, fixed = TRUE))
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))

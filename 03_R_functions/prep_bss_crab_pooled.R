@@ -361,6 +361,9 @@ prep_bss_crab_pooled <- function(days, summ, est_catch_group, params, population
       ie_match <- ie_match[0, , drop = FALSE]; IE_n <- 0L
     }
   }
+  # D51 (2026-12-09, Matt's option (a)): a shore fit that keeps its I/E stream says what that
+  # stream does to its turnover, in the run warnings. No Stan data changes.
+  bss_note_shore_ie_one_float(is_shore, IE_n, population_name, gear_regime)
 
   # A36 (2026-10-16): the Saturday/Sunday split. sunday (the Stan data name; `sun` until B84,
   # 2026-11-25, renamed because Stan 2.39 mangles it, D53) is the calendar Sunday (prep_days_crab's

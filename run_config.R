@@ -821,7 +821,14 @@ run_config <- list(
   # -0.1%), it did not move the shore all-gear tau_bar, and it raised that fit's divergent share
   # (0.85% pooled, 1.80% gear track; the gate is 5%).
   # The scalar 0.15 with shared_tau_day_mean_one = FALSE is the model of every render to B89.
-  shared_tau_sigma       = list(shore = 0.35, private_boat = 0.15),
+  # A44 (2026-12-09): MATT, ON READING B99, CHOSE (c) ALONE ("I would rather have (c) alone, more
+  # divergences are not good"): the scalar 0.15 on both populations, the mean-one deviation kept.
+  # Set here under the rule in CHANGE_REGISTER A44, written before its render. Until that render
+  # is read the authoritative run is B99, which list(shore = 0.35, private_boat = 0.15)
+  # reproduces. What is given up, knowingly: the shore's spread stays the boat's value, below
+  # what the I/E days show, so a single shore day's turnover interval is narrower than the data
+  # support; a season's total and interval do not depend on it (B99).
+  shared_tau_sigma       = 0.15,
   # D57 (B98, 2026-12-09): whether the day deviation around the shared turnover has MEAN ONE.
   #   FALSE  L[d] = tau_bar * exp(sigma z): tau_bar is the median day's turnover, and the days no
   #          observation reaches average tau_bar * exp(sigma^2 / 2), 1.1% above tau_bar at 0.15 and

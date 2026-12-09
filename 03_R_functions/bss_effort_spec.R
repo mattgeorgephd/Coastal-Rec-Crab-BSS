@@ -377,3 +377,28 @@ bss_boat_day_carry <- function(params = list()) {
     stop(sprintf("boat_day_effect_reporting must be \"level\" or \"carry_without_osp\" (got %s)", paste(format(v), collapse = ", ")), call. = FALSE)
   as.integer(identical(v, "carry_without_osp"))
 }
+
+# -----------------------------------------------------------------------------
+# D51 (closed 2026-12-09 on Matt's option (a), "leave it and state it"). The shore I/E
+# observation is the WDF20 crabber arrival count, Float 20's alone (Matt, 2026-12-09: the tally
+# sampler counts Float 20 only), and Stan compares it with lambda_E * L, where lambda_E is the
+# level the gear counts calibrate: Float 20 plus Floats 17-21, 1.20 times Float 20's gear. So
+# the stream reads the turnover about 18% low and pulls a shore fit's tau_bar below its derived
+# centre in proportion to the fit's in-window I/E days. The likelihood is LEFT AS IT IS by
+# decision; this function is the statement: every fit that keeps the stream writes one note to
+# the run warnings, which both reports print. It changes no Stan data and no fit. Called by
+# both preps after every rule that can drop the stream, so a fit without it writes nothing.
+# -----------------------------------------------------------------------------
+bss_note_shore_ie_one_float <- function(is_shore, IE_n, population_name, gear_regime = NULL) {
+  if (!isTRUE(is_shore) || !isTRUE(IE_n > 0)) return(invisible(NULL))
+  msg <- sprintf(paste0(
+    "Shore I/E stream in the likelihood of %s/%s (%d in-window tally day(s)): the tally counts arrivals on Float 20 only, ",
+    "and the model compares them with an effort level calibrated to the gear on Float 20 plus Floats 17-21 (1.20 times Float 20's). ",
+    "The stream therefore reads the turnover about 18%% low and pulls this fit's tau_bar below its derived centre in proportion to ",
+    "those days, so this fit's BSS effort and catch are low by that pull: by desk approximation 1%% to 4%% on the 2024-25 shore ",
+    "all-gear fit (4 days) and about 10%% on a fit with 16. Known and left as it is by decision ",
+    "(CHANGE_REGISTER D51, option (a), 2026-12-09; Method v2.0, limitation 17). The PE and the turnover derivation are not affected."),
+    population_name, if (is.null(gear_regime)) "?" else gear_regime, as.integer(IE_n))
+  if (exists("bss_warn", mode = "function")) bss_warn("I/E", msg, severity = "note")
+  invisible(msg)
+}

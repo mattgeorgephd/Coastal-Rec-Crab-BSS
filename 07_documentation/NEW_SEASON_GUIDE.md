@@ -196,8 +196,9 @@ centre 2.52 the PE applies), which is part of why the PE and the BSS disagree on
 on the complete data, not a stop). Since 2026-11-18 (B78, campaign 1z.20) the shore part is
 understood: the fit's I/E likelihood compares Float 20's arrivals with a level calibrated to both
 floats' gear and reads the turnover about 18% low, so a shore fit sits below its derived centre by
-more the more I/E days its window holds, and the derived centre is the reading to trust. Until
-D51 is decided, expect it on any season with many I/E days, and read the BSS shore all-gear effort
+more the more I/E days its window holds, and the derived centre is the reading to trust. D51 was
+decided on 2026-12-09 as leave it and state it (Matt's option (a), B100), so expect it on any season with
+many I/E days, where the report's run warnings state it for each fit, and read the BSS shore all-gear effort
 as low by about the ratio of the centre to the fitted `tau_bar` (9.6% here; 4.1% on 2024-25).
 None of the render's figures is an estimate. **B76 was rendered before A42 (2026-11-26)**, under
 `boat_day_effect_reporting = "level"`. As shipped now (`"carry_without_osp"`) a sampled trailer
