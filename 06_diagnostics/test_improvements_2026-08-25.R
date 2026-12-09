@@ -2043,8 +2043,8 @@ local({
   chk("shipped: tau_boat_prior_mu = \"calibration\"", identical(rc$tau_boat_prior_mu, "calibration"))
   chk("shipped: tau_boat_prior_sigma = 0.5 (wide, because the overlap is in the likelihood too)",
       identical(rc$tau_boat_prior_sigma, 0.5))
-  chk("shipped: shared_tau_sigma pinned at 0.15 (no side effect from the wider prior)",
-      identical(rc$shared_tau_sigma, 0.15))
+  chk("shipped: shared_tau_sigma is the per-population setting of A43 (2026-12-09; the scalar 0.15 until then), the boat still at 0.15, with the mean-one day deviation",
+      identical(rc$shared_tau_sigma, list(shore = 0.35, private_boat = 0.15)) && identical(rc$shared_tau_day_mean_one, TRUE))
   chk("shipped: tau sensitivity grid brackets the calibration",
       min(rc$tau_sensitivity_grid) < 2.7 && max(rc$tau_sensitivity_grid) > 3.0)
 })
@@ -2552,9 +2552,14 @@ local({
   chk("ladder: R4 adds only the derived shore turnover, and equals the shipped run_config on the moved keys",
       identical(e$D_R4$tau_shore_prior_mu, "derived") && identical(e$D_R4$crab_fraction_dynamic, TRUE) && {
         rc <- new.env(); sys.source("run_config.R", envir = rc); rc <- rc$run_config
-        all(vapply(c("tau_boat_prior_mu", "tau_boat_prior_sigma", "shared_tau_sigma", "crab_fraction_strata", "crab_fraction_source",
+        # 2026-12-09 (A43): run_config.R ships shared_tau_sigma as a per-population list (the shore at
+        # 0.35) with the mean-one day deviation; the ladder's rungs were fitted at the scalar 0.15, which
+        # resolve_cfg() pins, so the rung is compared with the shipped BOAT value and the pin is asserted.
+        all(vapply(c("tau_boat_prior_mu", "tau_boat_prior_sigma", "crab_fraction_strata", "crab_fraction_source",
                      "crab_fraction_dynamic", "tau_shore_prior_mu", "tau_shore_prior_sigma", "census_uncertainty"),
-                   function(k) identical(e$D_R4[[k]], rc[[k]]), logical(1))) })
+                   function(k) identical(e$D_R4[[k]], rc[[k]]), logical(1))) &&
+          identical(e$D_R4$shared_tau_sigma, 0.15) &&
+          identical(if (is.list(rc$shared_tau_sigma)) rc$shared_tau_sigma$private_boat else rc$shared_tau_sigma, 0.15) })
   chk("ladder: the gear cross-check follows the shipped rung", any(grepl('^GEAR_FOLLOWS <- "R4"', t)))
   # fit_agreement(): two synthetic run folders
   source("03_R_functions/batch_verdict_helpers.R")

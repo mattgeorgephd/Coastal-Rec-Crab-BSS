@@ -807,9 +807,10 @@ run_config <- list(
   # fits have run their shared tau_bar with a day spread of 0.15 ever since (CHANGE_REGISTER D57,
   # found 2026-11-27, B90). MATT'S DECISION (2026-12-09): option (b) with (c), the shore at 0.35
   # with a mean-one day deviation (the next key). Built as B98 with both keys at their FORMER
-  # values, so that a render of this file first shows the switch off is B89 draw for draw; the
-  # values then change under the rule in CHANGE_REGISTER A43, written before either render.
-  shared_tau_sigma       = 0.15,
+  # values (the scalar 0.15 and FALSE), and a render of that file reproduced B89 draw for draw;
+  # set here on 2026-12-09 under the rule in CHANGE_REGISTER A43, written before either render.
+  # The scalar 0.15 with shared_tau_day_mean_one = FALSE is the model of every render to B89.
+  shared_tau_sigma       = list(shore = 0.35, private_boat = 0.15),
   # D57 (B98, 2026-12-09): whether the day deviation around the shared turnover has MEAN ONE.
   #   FALSE  L[d] = tau_bar * exp(sigma z): tau_bar is the median day's turnover, and the days no
   #          observation reaches average tau_bar * exp(sigma^2 / 2), 1.1% above tau_bar at 0.15 and
@@ -820,7 +821,7 @@ run_config <- list(
   # Stan data (tau_day_mean_one) on both tracks; the Stan programs changed, so the first run after
   # B98 recompiles. Acts only under shared_tau = TRUE. The batch runners whose runs predate it pin
   # FALSE, and the scalar 0.15 above, in resolve_cfg().
-  shared_tau_day_mean_one = FALSE,
+  shared_tau_day_mean_one = TRUE,
   # Minimum days that can INFORM L (I/E days, plus OSP days when osp_scale_is_tau = 1) before
   # a fit is allowed a shared level; below it the fit degrades to per-day draws with a printed
   # reason. Stated explicitly here rather than left to the helper default, because it is the
