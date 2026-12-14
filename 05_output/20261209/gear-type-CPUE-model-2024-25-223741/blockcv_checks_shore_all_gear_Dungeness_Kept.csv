@@ -1,0 +1,2 @@
+"fit","stream","counts","days","grid_step","grid_nodes","conditional_loglik_max_abs_gap","sigma_uE_mean","sigma_uE_q2.5","sigma_uE_q97.5","scored_row","weeks","reliable_conditional","reliable_integrated","median_k_conditional","median_k_integrated","grid_halving_max_abs_elpd_gap","check_i","check_ii"
+"shore_all_gear_Dungeness_Kept","gear",311,145,0.025,641,5.6665783176868e-13,0.421869988993549,0.352512357809152,0.500137833029537,"gear",38,2,20,1.01253409702392,0.677890291588042,1.06581410364015e-14,TRUE,TRUE

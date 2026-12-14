@@ -1,0 +1,6 @@
+"component","PE_effort","BSS_effort","bss_vs_pe_effort_pct","PE_catch","BSS_catch","PE_catch_se","bss_vs_pe_catch_pct","method_selected","pe_f_source","bss_reported"
+"shore (Pot closure)",7328,7228,-1.4,9126,9151,959,0.3,"BSS",NA,TRUE
+"shore (All gear)",39165,36322,-7.3,32960,30731,3102,-6.8,"BSS",NA,TRUE
+"private_boat (Pot closure)",457,506,10.7,1192,1274,432,6.8,"BSS","contacts only (no OSP)",TRUE
+"private_boat (All gear)",13951,11682,-16.3,36941,34239,6864,-7.3,"BSS","contacts only (no OSP)",TRUE
+"comm_charter (census)",198,NA,NA,8538,NA,73,NA,"Commercial CENSUS (exact over the tally days) (6,405 crab) + Charter EXPANSION (roster frame, vessel; 34 trips, 20 interviewed, 2,133 crab, SE 73); carried SE 73 ('charter')",NA,FALSE

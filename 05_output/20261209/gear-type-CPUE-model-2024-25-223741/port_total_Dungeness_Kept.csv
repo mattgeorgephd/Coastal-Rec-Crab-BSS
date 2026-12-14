@@ -1,0 +1,4 @@
+"Catch_Group","Estimate","PE","PE_se","BSS_median","BSS_lo95","BSS_hi95","composition","effort_units_note"
+"Dungeness_Kept","Effort",61099,2464,56326,47425,66949,"BSS where gate passed; PE otherwise; census for comm/charter","Effort row is gear-deployments for both shore and boat (v5.5+)"
+"Dungeness_Kept","Expected_Catch",88758,7606,84906,71535,102365,"BSS where gate passed; PE otherwise; census for comm/charter","Effort row is gear-deployments for both shore and boat (v5.5+)"
+"Dungeness_Kept","Predictive_Catch",NA,NA,84883,71495,102344,"BSS where gate passed; PE otherwise; census for comm/charter","Effort row is gear-deployments for both shore and boat (v5.5+)"

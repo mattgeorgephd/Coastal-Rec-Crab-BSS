@@ -1,0 +1,5 @@
+"fit","p_loo_frac","p_loo_worst_stream","n_pareto_bad","pit_worst_bias","pit_worst_stream","cov50_worst_dev","cov50_worst_value","cov50_worst_stream","cov50_source","pit_sd_worst_dev","disp_neff_min","disp_neff_min_par","disp_scale_min","disp_scale_min_par","flag_overparameterised","flag_loo_unreliable","flag_pit_bias","flag_miscalibrated","flag_dispersion_neff","source","method_selected"
+"shore_ring_net_only_Dungeness_Kept",0.1215,"gear",0,0.0151,"gear",0.0653,0.4347,"catch","byobs (randomized PIT)",0.0219,6297,"r_E",0.5105,"sigma_r_E",FALSE,FALSE,FALSE,FALSE,FALSE,"live","BSS"
+"shore_all_gear_Dungeness_Kept",0.3733,"gear",46,0.016,"gear",0.0981,0.5981,"gear","byobs (randomized PIT)",0.031,4379,"r_E",0.2105,"sigma_r_E",TRUE,TRUE,FALSE,FALSE,FALSE,"live","BSS"
+"private_boat_ring_net_only_Dungeness_Kept",0.1798,"catch",1,0.0334,"catch",0.1111,0.6111,"osp","byobs (randomized PIT)",0.0423,4279,"r_E",0.6819,"sigma_r_OSP",FALSE,TRUE,FALSE,FALSE,FALSE,"live","BSS"
+"private_boat_all_gear_Dungeness_Kept",0.3894,"trailer",37,0.0119,"catch",0.0923,0.5923,"catch","byobs (randomized PIT)",0.0161,4182,"sigma_r_E",0.2797,"sigma_r_E",TRUE,TRUE,FALSE,FALSE,FALSE,"live","BSS"

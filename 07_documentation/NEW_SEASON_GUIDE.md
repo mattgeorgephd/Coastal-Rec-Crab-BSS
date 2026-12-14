@@ -123,9 +123,14 @@ written twice used to be decided silently by its first copy, which would have fi
 under the 2024-25 tag; since 2026-11-27 (B90) `run_config.R` stops on any key set twice.
 
 **The canonical run (shipped; no edit needed).** The window of the authoritative run,
+`05_output/20261209/pooled-CPUE-2024-25-220016`, port total 85,026 [71,539, 102,154], with its gear cross-check
+`05_output/20261209/gear-type-CPUE-model-2024-25-223741` (84,906, -0.14%), the renders of `run_config.R` exactly as
+shipped on the cloud container (B101, adopted by the A44 rule on 2026-12-09), and of the runs it replaced:
+`05_output/20261209/pooled-CPUE-2024-25-090411`, port total 84,870 [71,408, 101,969], with its gear cross-check
+`05_output/20261209/gear-type-CPUE-model-2024-25-093509` (84,624, -0.29%; B99, A43's render, authoritative for part of
+2026-12-09, reproduced by `shared_tau_sigma = list(shore = 0.35, private_boat = 0.15)`), and
 `05_output/20261125/pooled-CPUE-2024-25-190951`, port total 85,477 [72,037, 102,630], with its gear cross-check
-`05_output/20261125/gear-type-CPUE-model-2024-25-200438` (85,179, -0.35%), the renders of `run_config.R` exactly as
-shipped on the cloud container (B89, accepted 2026-11-26), and of the run it replaced,
+`05_output/20261125/gear-type-CPUE-model-2024-25-200438` (85,179, -0.35%; B89, accepted 2026-11-26), and
 `05_output/20261019/pooled-CPUE-2024-25`, port total 86,497 [72,869, 104,595], with its gear
 cross-check `05_output/20261019/gear-type-CPUE-model-2024-25` (86,285, -0.25%), which are the renders of
 `run_config.R` exactly as shipped, `model <- "both"`, on the cloud container (B70, accepted 2026-10-19; and of the
@@ -194,8 +199,9 @@ centre 2.52 the PE applies), which is part of why the PE and the BSS disagree on
 on the complete data, not a stop). Since 2026-11-18 (B78, campaign 1z.20) the shore part is
 understood: the fit's I/E likelihood compares Float 20's arrivals with a level calibrated to both
 floats' gear and reads the turnover about 18% low, so a shore fit sits below its derived centre by
-more the more I/E days its window holds, and the derived centre is the reading to trust. Until
-D51 is decided, expect it on any season with many I/E days, and read the BSS shore all-gear effort
+more the more I/E days its window holds, and the derived centre is the reading to trust. D51 was
+decided on 2026-12-09 as leave it and state it (Matt's option (a), B100), so expect it on any season with
+many I/E days, where the report's run warnings state it for each fit, and read the BSS shore all-gear effort
 as low by about the ratio of the centre to the fitted `tau_bar` (9.6% here; 4.1% on 2024-25).
 None of the render's figures is an estimate. **B76 was rendered before A42 (2026-11-26)**, under
 `boat_day_effect_reporting = "level"`. As shipped now (`"carry_without_osp"`) a sampled trailer

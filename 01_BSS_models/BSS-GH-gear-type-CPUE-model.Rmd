@@ -2959,12 +2959,16 @@ ppc_disp <- if (!is.null(ppc)) tryCatch(
 report_table(ppc_disp,
   paste("Posterior-predictive calibration by fit and data stream. Healthy: Cover 95%",
         "near 0.95 and PIT mean near 0.50; coverage well above nominal means the",
-        "predictive is too wide (over-dispersed), the effort streams are the known case."))
+        "predictive is too wide (over-dispersed), the effort streams are the known case.",
+        "On a fit that carries the per-day effort effect the gear and trailer rows are",
+        "day-integrated: each count is scored against its predictive on a new day, with the",
+        "day's deviation integrated out. The same rows at each day's fitted deviation, which",
+        "over-cover by construction, are in ppc_calibrationcond_<fit>.csv."))
 ```
 
 ### Effort over-dispersion decomposition
 
-Splits each effort-count predictive variance into its Poisson floor, negative-binomial observation over-dispersion, and latent-process parts, per fit.
+Splits each effort-count predictive variance into its Poisson floor, negative-binomial observation over-dispersion, latent-process and per-day effort deviation parts, per fit.
 
 ```{r gear-diag-overdisp-show, echo=FALSE}
 # Surface the effort over-dispersion decomposition written above. Shares sum to 1 and
@@ -2978,12 +2982,15 @@ od_disp <- if (!is.null(od)) tryCatch(
     Poisson       = round(share_poisson, 2),
     `NB overdisp` = round(share_nb_overdisp, 2),
     `Latent AR`   = round(share_latent, 2),
+    `Day effect`  = round(share_day_effect, 2),
     `Cover 50%`   = round(ppc_coverage_50, 2)),
   error = function(e) NULL) else NULL
 report_table(od_disp,
   paste("Effort-count predictive variance decomposition (shares sum to 1): Poisson floor,",
-        "negative-binomial observation over-dispersion, and latent AR-process variance.",
-        "The dominant share is the lever to tune if the effort predictive is too wide."))
+        "negative-binomial observation over-dispersion, latent AR-process variance, and the",
+        "per-day effort deviation (0 on a fit without it). The larger of the NB and latent",
+        "shares is the lever to tune if the effort predictive is too wide; the day effect is",
+        "the day-to-day spread the model fits, reported and not a lever."))
 ```
 
 ### Extended per-fit outputs and PSIS-LOO
