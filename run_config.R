@@ -151,7 +151,7 @@
 # ---------------------------------------------------------------------------
 #
 # ---------------------------------------------------------------------------
-# WHERE THIS WORK STANDS (context; updated 2026-12-09). Read this before treating any
+# WHERE THIS WORK STANDS (context; updated 2026-12-14). Read this before treating any
 # number in this repository as an estimate.
 #
 # NOTHING HAS BEEN PUBLISHED. WDFW has published no recreational Dungeness crab
@@ -161,8 +161,9 @@
 # The `OSP-boat-count-incorporation` branch, the work incorporating both, merged
 # into `main` on 2026-09-28 (pull request #5) and again on 2026-11-18 (pull request
 # #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the
-# authoritative run of that date, B89); `main` is the method of record. Since 2026-12-09 the
-# authoritative run on this branch is B101 (A44), which reaches `main` with the next pull request.
+# authoritative run of that date, B89) and on 2026-12-13 (pull request #11: A43, A44, B96 to
+# B101 and the authoritative run, B101); `main` is the method of record. This branch and
+# `main` name the same run.
 # There is therefore NO published
 # figure that a change here has to stay consistent with, and continuity with an
 # earlier internal run is not by itself a reason to prefer one modelling choice

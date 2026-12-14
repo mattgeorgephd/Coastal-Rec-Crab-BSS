@@ -8422,11 +8422,11 @@ local({
   chk("B77 pointers: README, CLAUDE.md, run_config.R, the register (header, Branch line, B77 row), the status Repo line and the documentation README all say main is the method of record after pull request #8 (27d68c7) and that the branch restarted from main",
       grepl("- **Status:** **`main` is the method of record.**", rm_, fixed = TRUE) && grepl("on 2026-11-18 (merge commit `27d68c7`, 59 commits: A31 to A41, B50 to B76 and B70, the authoritative run at that merge;", rm_, fixed = TRUE) &&
       grepl("restarted from `main` after the merge", rm_, fixed = TRUE) &&
-      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record**: Method v2.0 with A30 to A42 and the run B89.", cl, fixed = TRUE) &&
-      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the\n# authoritative run of that date, B89); `main` is the method of record.", rc, fixed = TRUE) &&
+      grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record**: Method v2.0 with A30 to A44 and the run B101.", cl, fixed = TRUE) &&
+      grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the\n# authoritative run of that date, B89) and on 2026-12-13 (pull request #11: A43, A44, B96 to\n# B101 and the authoritative run, B101); `main` is the method of record.", rc, fixed = TRUE) &&
       grepl("**MERGED: pull request #8 merged `OSP-boat-count-incorporation` into `main` on 2026-11-18 (merge commit `27d68c7`", cr, fixed = TRUE) &&
-      grepl("**Branch:** `OSP-boat-count-incorporation`, restarted from `main` after [pull request #10]", cr, fixed = TRUE) && grepl("restarted from `main` after [pull request #8](https://github.com/mattgeorgephd/Coastal-Rec-Crab-BSS/pull/8) merged on 2026-11-18", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
-      grepl("**The last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` three times", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
+      grepl("**Branch:** `OSP-boat-count-incorporation`, continued from `main` after [pull request #11]", cr, fixed = TRUE) && grepl("Before that it was restarted from `main` after [pull request #10]", cr, fixed = TRUE) && grepl("restarted from `main` after [pull request #8](https://github.com/mattgeorgephd/Coastal-Rec-Crab-BSS/pull/8) merged on 2026-11-18", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
+      grepl("**The last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` four times", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
       grepl("| `archive/PR-8-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE) && grepl("pull request #8 on 2026-11-18, after which the branch was restarted from `main`", dr, fixed = TRUE))
   chk("B77 inventory: the workbook the merged head carried (razor-clam-dig-dates-2021-2026.xlsx, 2026-11-02) is on disk, inventoried as read by no code path, and indeed read by none",
       file.exists("04_input_files/razor-clam-dig-dates-2021-2026.xlsx") && grepl("| `razor-clam-dig-dates-2021-2026.xlsx` | none yet: read by NO code path |", ir, fixed = TRUE) &&
@@ -8866,7 +8866,7 @@ local({
       grepl("THE AUTHORITATIVE RUN FROM 2026-11-26 TO 2026-12-09 (B89, `135b949`; replaced by A43's render, B99, which keeps A42), accepted by Matt as a ONE-TIME EXCEPTION", cr, fixed = TRUE) &&
       grepl("ACCEPTED BY MATT 2026-11-26 AS THE AUTHORITATIVE RUN, A ONE-TIME EXCEPTION", cr, fixed = TRUE) &&
       grepl("### 1z.23 D55 adopted: the A42 render, its rule not met, and the one-time acceptance", vc, fixed = TRUE) && grepl("`135b949`; 1z.23); 2026-11-27 (B90, the housekeeping review:", vc, fixed = TRUE) &&
-      grepl("**The run before that, B89 (the authoritative run from 2026-11-26 to 2026-12-09, and the one on `main`):**", cl, fixed = TRUE) && grepl("**from 2026-11-26 (B89)** it was `05_output/20261125/pooled-CPUE-2024-25-190951`", md, fixed = TRUE))
+      grepl("**The run before that, B89 (the authoritative run from 2026-11-26 to 2026-12-09, and the one `main` named until 2026-12-13):**", cl, fixed = TRUE) && grepl("**from 2026-11-26 (B89)** it was `05_output/20261125/pooled-CPUE-2024-25-190951`", md, fixed = TRUE))
 })
 
 
@@ -8997,8 +8997,8 @@ local({
       grepl("on 2026-12-08 (merge commit `8c418ce`, 49 commits: A42 and the authoritative run B89", rm_, fixed = TRUE) &&
       grepl("on 2026-12-08 (merge commit `8c418ce`, 49 commits; its description is archived at", cl, fixed = TRUE) &&
       grepl("| B96 | **After the third merge: the documentation says `main` carries B89 and the pinned platform**", cr, fixed = TRUE) &&
-      grepl("B89 is on `main` since pull request #10 merged on 2026-12-08 (merge commit `8c418ce`).", cr, fixed = TRUE) &&
-      grepl("**`main` carries B89 since 2026-12-08:**", ps, fixed = TRUE))   # 2026-12-09 (B99): B89 is what main carries; the authoritative run moved on the branch
+      grepl("B89 was the run `main` named from pull request #10's merge on 2026-12-08 (merge commit `8c418ce`) to pull request #11's on 2026-12-13.", cr, fixed = TRUE) &&
+      grepl("**`main` carried B89 from 2026-12-08:**", ps, fixed = TRUE))   # 2026-12-14 (B102): main carried B89 until pull request #11 merged
   chk("B96: the wording of the span before the third merge is gone (main does not name B70; since 2026-12-09 the branch is ahead of main again, by B96 to B99 and A43, and the documents say that in their own words, checked under B99 below)",
       !grepl("until the next pull request merges", paste(rm_, cl, rc), fixed = TRUE) && !grepl("AHEAD of `main`", paste(rm_, cl, rc), fixed = TRUE) &&
       !grepl("not yet on `main`", cr, fixed = TRUE) && !grepl("development branch `OSP-boat-count-incorporation` ONLY", ps, fixed = TRUE))
@@ -9156,11 +9156,11 @@ local({
       grepl("| **CLOSED 2026-12-09: option (b) with (c), Matt's decision (\"D57 - B with c\"),", cr, fixed = TRUE) &&
       grepl("### 1z.28 D57 decided and adopted: the shore's own day spread and a mean-one day deviation around the shared turnover (2026-12-09)", vc, fixed = TRUE) && grepl("read in the commit that lands this section; 1z.28); 2026-12-09 (B100, D51's statement, and A44 with its rule `16db585`;", vc, fixed = TRUE))
   chk("B99 pointers: the guidance, the method document (version line, 14.4, the turnover table, the changelog), run_config.R, the READMEs, the season guide and both histories keep B99 as the run B101 replaced, and say main still names B89",
-      grepl("**The run it replaced the same day, B99**", cl, fixed = TRUE) && grepl("which reaches `main` with the next pull request.**", cl, fixed = TRUE) && grepl("D57, CLOSED 2026-12-09 and settled the same day as (c) alone (A43, Matt's option (b) with (c):", cl, fixed = TRUE) &&
+      grepl("**The run it replaced the same day, B99**", cl, fixed = TRUE) && grepl("B99 was never the run `main` named", cl, fixed = TRUE) && grepl("D57, CLOSED 2026-12-09 and settled the same day as (c) alone (A43, Matt's option (b) with (c):", cl, fixed = TRUE) &&
       grepl("**Before that, the same day: A43**", md, fixed = TRUE) && grepl("if shared_tau == 1 and tau_day_mean_one == 1", md, fixed = TRUE) && grepl("A43 (2026-12-09, Matt's option (b) with (c)) therefore gave the shore 0.35, and its render, B99, showed", md, fixed = TRUE) &&
       grepl("`tau_bar` median **2.984** [2.24, 3.87], mean 3.004 (B101, whose boat fits are B99's byte for byte;", md, fixed = TRUE) && grepl("- **2026-12-09.** A43 (D57 closed, Matt's option (b) with (c)):", md, fixed = TRUE) &&
       grepl("#    84,870 [71,408, 101,969], cross-check 84,624, -0.29%; before it B89:", rdf("run_config.R"), fixed = TRUE) &&
-      grepl("`main` names B89 until a pull request carries it. (A43's render, B99, 84,870 [71,408, 101,969], was the authoritative run for part of the same day:", rdf("README.md"), fixed = TRUE) && grepl("was the authoritative run, **84,870 [71,408, 101,969]**, cross-check -0.29% (B99;", rdf("README.md"), fixed = TRUE) &&
+      grepl("(A43's render, B99, 84,870 [71,408, 101,969], was the authoritative run for part of 2026-12-09:", rdf("README.md"), fixed = TRUE) && grepl("was the authoritative run, **84,870 [71,408, 101,969]**, cross-check -0.29% (B99;", rdf("README.md"), fixed = TRUE) &&
       grepl("(84,624, -0.29%; B99, A43's render, authoritative for part of", rdf("07_documentation/NEW_SEASON_GUIDE.md"), fixed = TRUE) && grepl("| A43 (2026-12-09) | `tau_day_mean_one`", rdf("02_stan_models/README.md"), fixed = TRUE) &&
       grepl("THE AUTHORITATIVE RUN MOVES TO ITS RENDER, 84,870 (B99)", rdf("07_documentation/BSS-GH-pooled-CPUE-model-development-history.md"), fixed = TRUE) &&
       grepl("THE CROSS-CHECK OF THE AUTHORITATIVE RUN, -0.29% (B99)", rdf("07_documentation/BSS-GH-gear-type-CPUE-model-development-history.md"), fixed = TRUE) &&
@@ -9245,11 +9245,11 @@ local({
       grepl("SETTLED THE SAME DAY AS (c) ALONE (A44, Matt on reading B99):", cr, fixed = TRUE) &&
       grepl("### 1z.29 Matt reads B99: (c) alone, and D51 left as it is and stated (2026-12-09)", vc, fixed = TRUE) && grepl("read in the commit that lands this section; 1z.29) |", vc, fixed = TRUE))
   chk("B101 pointers: the guidance, the method document (version line, 14.4 with what is given up, the turnover table, the changelog), the READMEs, the season guide, both histories and the gear document name B101, and main still names B89",
-      grepl("**THE AUTHORITATIVE RUN SINCE 2026-12-09 IS B101**", cl, fixed = TRUE) && grepl("B101 (2026-12-09,\n> A43 then A44, below), which reaches `main` with the next pull request.**", cl, fixed = TRUE) &&
+      grepl("**THE AUTHORITATIVE RUN SINCE 2026-12-09 IS B101**", cl, fixed = TRUE) && grepl("**The development branch and `main` name the same authoritative run since that merge.**", cl, fixed = TRUE) &&
       grepl("**Do not raise the shore's spread in passing, and do not quote a single shore day's turnover interval from this model**", cl, fixed = TRUE) &&
       grepl("**last moved 2026-12-09: A44**", md, fixed = TRUE) && grepl("**The day spread is 0.15 on both populations (A44, 2026-12-09), and for the shore that is a choice with a\nstated cost.**", md, fixed = TRUE) &&
       grepl("**What this gives up:** a single shore day's turnover interval is narrower than the I/E days support.", md, fixed = TRUE) && grepl("- **2026-12-09.** A44 (Matt's choice of (c) alone on reading B99):", md, fixed = TRUE) &&
-      grepl("**On that branch the authoritative run has moved since the merge (2026-12-09, A44, B101): port 85,026 [71,539, 102,154], cross-check -0.14%", rdf("README.md"), fixed = TRUE) &&
+      grepl("**The authoritative run is B101 (2026-12-09, A44): port 85,026 [71,539, 102,154], cross-check -0.14%", rdf("README.md"), fixed = TRUE) &&
       grepl("(B101, adopted by the A44 rule on 2026-12-09)", rdf("07_documentation/NEW_SEASON_GUIDE.md"), fixed = TRUE) && grepl("| A44 (2026-12-09) | none new", rdf("02_stan_models/README.md"), fixed = TRUE) &&
       grepl("On the authoritative run (B101) all four fitted components pass", rdf("01_BSS_models/README.md"), fixed = TRUE) &&
       grepl("THE AUTHORITATIVE RUN MOVES TO ITS RENDER, 85,026 (B101)", rdf("07_documentation/BSS-GH-pooled-CPUE-model-development-history.md"), fixed = TRUE) &&
@@ -9257,6 +9257,32 @@ local({
       grepl("**The cross-check of the current authoritative run (B101, since 2026-12-09):**", rdf("07_documentation/BSS-GH-gear-type-CPUE-model-documentation.md"), fixed = TRUE) &&
       grepl("| `desk_a44_tau_mean_one_alone_check_2026-12-09.R` |", rdf("06_diagnostics/README.md"), fixed = TRUE) && grepl("is **B101, the authoritative run since 2026-12-09** (A44,", rdf("05_output/README.md"), fixed = TRUE) &&
       grepl("Sections 1z.11 to 1z.29", rdf("07_documentation/README.md"), fixed = TRUE))
+})
+
+# ---------- B102 (2026-12-14): after pull request #11 merged, main carries B101 ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); rc <- rdf("run_config.R"); dr <- rdf("07_documentation/README.md")
+  chk("B102 pointers: the README, the guidance, run_config.R, the register and the status document say pull request #11 merged on 2026-12-13 (cff8861) and that main carries B101",
+      grepl("on 2026-12-13 (merge commit `cff8861`, 8 commits: A43 and A44 and the authoritative run B101", rm_, fixed = TRUE) &&
+      grepl("merged into `main` on 2026-12-13 (merge commit `cff8861`, 8 commits; its description is archived at", cl, fixed = TRUE) &&
+      grepl("and on 2026-12-13 (pull request #11: A43, A44, B96 to\n# B101 and the authoritative run, B101); `main` is the method of record", rc, fixed = TRUE) &&
+      grepl("| B102 | **After the fourth merge: the documentation says `main` carries B101, with D51, D57 and D58 closed**", cr, fixed = TRUE) &&
+      grepl("It is on `main` since pull request #11 merged on 2026-12-13 (merge commit `cff8861`).", cr, fixed = TRUE) &&
+      grepl("**`main` carries the authoritative run (B101, the box below) since 2026-12-13:**", ps, fixed = TRUE) &&
+      grepl("| **nobody: done 2026-12-13** | a pull request to `main` (pull request #11, merge commit `cff8861`; the sweep is B102) |", ps, fixed = TRUE))
+  chk("B102: no undated statement still says main names B89 or that B101 waits for a pull request (the README, the guidance, run_config.R, the register's header lines, the status Repo line)",
+      !grepl("until a pull request carries", paste(rm_, cl, rc), fixed = TRUE) && !grepl("with the next pull request", paste(rm_, cl, rc), fixed = TRUE) &&
+      !grepl("which still names B89. It replaced", cr, fixed = TRUE) && !grepl("is on the development branch only; `main` names B89", ps, fixed = TRUE))
+  a <- "07_documentation/archive/PR-11-merge-OSP-boat-count-incorporation.md"
+  chk("B102: pull request #11's description is archived with its banner and indexed",
+      file.exists(a) && grepl("> **ARCHIVED: MERGED 2026-12-13.**", rdf(a), fixed = TRUE) && grepl("merge commit `cff8861`, from head `732a0ff`", rdf(a), fixed = TRUE) &&
+      grepl("**The authoritative run moves from B89 to B101.**", rdf(a), fixed = TRUE) &&
+      grepl("| `archive/PR-11-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE))
+  e <- new.env(); sys.source("run_config.R", envir = e)
+  chk("B102: the sweep changed no configuration value (the shipped file is still B101's: the scalar 0.15, the mean-one deviation)",
+      identical(e$run_config$shared_tau_sigma, 0.15) && identical(e$run_config$shared_tau_day_mean_one, TRUE))
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
