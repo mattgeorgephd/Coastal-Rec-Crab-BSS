@@ -21,8 +21,15 @@
 ###############################################################################
 # setup_environment.R        ONE COMMAND THAT SETS A COMPUTER UP TO RUN THE MODEL
 #
-# WHAT YOU NEED FIRST (one request to IT): R 4.6.2 for Windows, installed the normal way.
-# Nothing else. This script does the rest and tells you, at the end, READY or what is wrong.
+# WHAT YOU NEED FIRST (one request to IT): three programs, each installed the normal way.
+#   R 4.6.2 for Windows   required. This script does not install R.
+#   RStudio               needed to write the report: it brings pandoc, which nothing else here installs.
+#   Git for Windows       to clone the repository, to update it, and so a run's manifest records its commit.
+# If IT is at the machine anyway, ask for Rtools 4.5 with its defaults (C:\rtools45) as well: step 2
+# below installs it otherwise, and on some machines that needs administrator rights.
+# This script does the rest and tells you, at the end, READY or what is wrong.
+# (Until 2026-12-29 this header asked IT for R alone and "nothing else"; a computer with only R has no
+# pandoc and no git, CHANGE_REGISTER B103.)
 #
 # HOW TO RUN IT
 #   RStudio:   open Coastal-Rec-Crab-BSS.Rproj, then in the Console:   source("setup_environment.R")
@@ -40,11 +47,12 @@
 #      (packagemanager.posit.co/cran/2026-09-01), so nothing is compiled and nothing can drift.
 #   4. Checks every installed version against renv.lock.
 #   5. Builds and samples a three-line Stan program: the compiler and rstan work together.
-#   6. Checks pandoc, which the report needs (RStudio brings its own).
+#   6. Checks pandoc, which the report needs (RStudio brings its own), and git. Neither is installed
+#      here. Without pandoc the last line says READY and that the model must be run from RStudio.
 #   7. Unless --quick: compiles the two model programs and runs the regression harness.
 #   It writes setup_report.txt (what was found, and sessionInfo) beside this file.
 #
-# WHAT IT DOES NOT DO. It does not install R (IT does), it does not change R's own library, and
+# WHAT IT DOES NOT DO. It does not install R, RStudio or Git (IT does), it does not change R's own library, and
 # it does not touch run_config.R or any input. CHANGE_REGISTER D59 and B92 are the record of why
 # the set-up is shaped this way; README, "Setting up R", is the same protocol in prose.
 ###############################################################################
@@ -52,12 +60,13 @@ local({
   LOCK_R <- "4.6"; RTOOLS <- "45"; RTOOLS_DIR_URL <- "https://cran.r-project.org/bin/windows/Rtools/rtools45/files/"
   args <- commandArgs(trailingOnly = TRUE)
   quick <- "--quick" %in% args || nzchar(Sys.getenv("BSS_SETUP_QUICK"))
-  res <- list()
+  res <- list(); pandoc_ok <- TRUE   # step 6 sets pandoc_ok; until then the verdict does not mention it
   note <- function(step, ok, detail) { res[[length(res) + 1L]] <<- data.frame(step = step, ok = ok, detail = detail, stringsAsFactors = FALSE)
     cat(sprintf("[%s] %s: %s\n", if (isTRUE(ok)) " ok " else if (is.na(ok)) "note" else "STOP", step, detail)) }
   finish <- function() {
     tab <- do.call(rbind, res); bad <- tab[tab$ok %in% FALSE, , drop = FALSE]
     verdict <- if (nrow(bad)) sprintf("NOT READY: %d step(s) need attention (%s)", nrow(bad), paste(bad$step, collapse = "; ")) else if (quick) "READY (quick: the Stan programs compile on the first run)" else "READY"
+    if (!nrow(bad) && !pandoc_ok) verdict <- paste0(verdict, ", FROM RSTUDIO ONLY (no pandoc was found, so a run started from a terminal cannot write its report; see step 6)")
     si <- tryCatch(utils::capture.output(print(utils::sessionInfo())), error = function(e) conditionMessage(e))
     try(writeLines(c(sprintf("setup_environment.R, %s", format(Sys.time(), "%Y-%m-%d %H:%M")), verdict, "",
                      sprintf("%-5s %-34s %s", ifelse(tab$ok %in% TRUE, "ok", ifelse(is.na(tab$ok), "note", "STOP")), tab$step, tab$detail), "", si), "setup_report.txt"), silent = TRUE)
@@ -122,7 +131,10 @@ local({
 
   # ---- 6. pandoc ------------------------------------------------------------------------------
   pd <- tryCatch(rmarkdown::pandoc_available("1.14"), error = function(e) FALSE)
-  note("6 pandoc (for the report)", if (pd) TRUE else NA, if (pd) sprintf("version %s", as.character(rmarkdown::pandoc_version())) else "not found from this session. RStudio brings its own, so run the model from RStudio (Source run_estimation.R); for a terminal run install pandoc or set RSTUDIO_PANDOC.")
+  pandoc_ok <- isTRUE(pd)
+  note("6 pandoc (for the report)", if (pd) TRUE else NA, if (pd) sprintf("version %s", as.character(rmarkdown::pandoc_version())) else "not found from this session. RStudio brings its own: if RStudio is not installed, ask IT for it; then run the model from RStudio (Source run_estimation.R). For a terminal run install pandoc or set RSTUDIO_PANDOC.")
+  gt <- nzchar(Sys.which("git")); cl <- file.exists(".git")
+  note("6 git", if (gt && cl) TRUE else NA, if (gt && cl) "found, and this folder is a clone" else paste0(if (!gt) "git was not found" else "this folder is not a git clone (a downloaded ZIP?)", ". The model runs without it, but a run's manifest then cannot record its commit or whether the files were as committed, and the folder cannot be updated with git pull. Ask IT for Git for Windows and clone the repository with it."))
 
   # ---- 7. the model programs and the harness --------------------------------------------------
   if (!quick) {
