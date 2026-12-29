@@ -8425,7 +8425,7 @@ local({
       grepl("which merged into `main` on 2026-11-18 (merge commit `27d68c7`, 59 commits;", cl, fixed = TRUE) && grepl("**`main` is the method of record**: Method v2.0 with A30 to A44 and the run B101.", cl, fixed = TRUE) &&
       grepl("and again on 2026-11-18 (pull request\n# #8: A31 to A41 and B70) and on 2026-12-08 (pull request #10: A42, B78 to B95 and the\n# authoritative run of that date, B89) and on 2026-12-13 (pull request #11: A43, A44, B96 to\n# B101 and the authoritative run, B101); `main` is the method of record.", rc, fixed = TRUE) &&
       grepl("**MERGED: pull request #8 merged `OSP-boat-count-incorporation` into `main` on 2026-11-18 (merge commit `27d68c7`", cr, fixed = TRUE) &&
-      grepl("**Branch:** `OSP-boat-count-incorporation`, continued from `main` after [pull request #11]", cr, fixed = TRUE) && grepl("Before that it was restarted from `main` after [pull request #10]", cr, fixed = TRUE) && grepl("restarted from `main` after [pull request #8](https://github.com/mattgeorgephd/Coastal-Rec-Crab-BSS/pull/8) merged on 2026-11-18", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
+      grepl("**Branch:** `OSP-boat-count-incorporation`, restarted from `main` after [pull request #12]", cr, fixed = TRUE) && grepl("Before that it was continued from `main` after [pull request #11]", cr, fixed = TRUE) && grepl("Before that it was restarted from `main` after [pull request #10]", cr, fixed = TRUE) && grepl("restarted from `main` after [pull request #8](https://github.com/mattgeorgephd/Coastal-Rec-Crab-BSS/pull/8) merged on 2026-11-18", cr, fixed = TRUE) && grepl("| B77 | **After the second merge: the documentation says `main` is the method of record**", cr, fixed = TRUE) &&
       grepl("**The last merged state is branch `main`:** the `OSP-boat-count-incorporation` branch merged into branch `main` four times", st, fixed = TRUE) && grepl("on 2026-11-18 (PR #8, merge commit `27d68c7`:", st, fixed = TRUE) &&
       grepl("| `archive/PR-8-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE) && grepl("pull request #8 on 2026-11-18, after which the branch was restarted from `main`", dr, fixed = TRUE))
   chk("B77 inventory: the workbook the merged head carried (razor-clam-dig-dates-2021-2026.xlsx, 2026-11-02) is on disk, inventoried as read by no code path, and indeed read by none",
@@ -9313,10 +9313,29 @@ local({
       grepl("| B103 | **The set-up protocol for a computer with nothing on it: R 4.6.2, RStudio and Git from IT,", cr, fixed = TRUE) &&
       grepl("**DONE 2026-12-29. NOT TESTED ON WINDOWS, like the rest of the protocol**", cr, fixed = TRUE) &&
       sum(grepl("^\\| 2026-12-29 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
-      grepl("- **Last updated:** 2026-12-29 (**B103:", ps, fixed = TRUE) && grepl("IT installs R 4.6.2, RStudio and Git (B103), then `source(\"setup_environment.R\")`,", ps, fixed = TRUE) &&
+      grepl("2026-12-29 (**B103: the set-up protocol asks IT for R 4.6.2, RStudio and Git, not R alone.", ps, fixed = TRUE) && grepl("IT installs R 4.6.2, RStudio and Git (B103), then `source(\"setup_environment.R\")`,", ps, fixed = TRUE) &&
       grepl("so a new computer needs R 4.6.2, RStudio and Git from IT first (B103).", cl, fixed = TRUE) &&
       grepl("IT installs R 4.6.2, RStudio (for pandoc) and Git (B103, 2026-12-29:", cl, fixed = TRUE) &&
       grepl("on R 4.6.2, with RStudio and Git installed beside it (README, \"Setting up R\"):", rdf("07_documentation/NEW_SEASON_GUIDE.md"), fixed = TRUE))
+})
+
+# ---------- B104 (2026-12-29): after pull request #12 merged, the documents name it ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md"); dr <- rdf("07_documentation/README.md")
+  chk("B104 pointers: the README, the guidance, the register and the status document say pull request #12 merged on 2026-12-29 (bccaaa5) with B102 and B103",
+      grepl("merge commit `bccaaa5`, carried the post-merge sweep and the corrected set-up protocol, B103, on 2026-12-29)", rm_, fixed = TRUE) &&
+      grepl("> Pull request #12 (merge commit `bccaaa5`, 2026-12-29, 2 commits) carried that sweep and B103,", cl, fixed = TRUE) &&
+      grepl("| B104 | **After pull request #12: the register and the guidance name it, and its description is archived**", cr, fixed = TRUE) &&
+      grepl("merged on 2026-12-29 (merge commit `bccaaa5`, from head `c6c1b68`; 2 commits:", cr, fixed = TRUE) &&
+      grepl("pull request #12 (merge commit `bccaaa5`, 2026-12-29) carried the post-merge sweep B102 and the set-up protocol B103.", ps, fixed = TRUE) &&
+      grepl("- **Last updated:** 2026-12-29 (**B104:", ps, fixed = TRUE))
+  a <- "07_documentation/archive/PR-12-merge-OSP-boat-count-incorporation.md"
+  chk("B104: pull request #12's description is archived with its banner and indexed",
+      file.exists(a) && grepl("> **ARCHIVED: MERGED 2026-12-29.**", rdf(a), fixed = TRUE) && grepl("merge commit `bccaaa5`, from head `c6c1b68`", rdf(a), fixed = TRUE) &&
+      grepl("## What was wrong with the set-up protocol", rdf(a), fixed = TRUE) &&
+      grepl("| `archive/PR-12-merge-OSP-boat-count-incorporation.md` |", dr, fixed = TRUE))
 })
 
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))

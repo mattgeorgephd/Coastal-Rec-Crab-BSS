@@ -23,11 +23,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > pull request #11 (A43 and A44 and the authoritative run B101 below, B96 to B101; D51, D57 and D58 closed),
 > merged into `main` on 2026-12-13 (merge commit `cff8861`, 8 commits; its description is archived at
 > `07_documentation/archive/PR-11-merge-OSP-boat-count-incorporation.md`; the post-merge sweep is B102).
+> Pull request #12 (merge commit `bccaaa5`, 2026-12-29, 2 commits) carried that sweep and B103, the set-up protocol
+> for a computer with nothing on it; its description is archived beside the others (B104).
 > **`main` is the method of record**: Method v2.0 with A30 to A44 and the run B101.
 > **The development branch and `main` name the same authoritative run since that merge.**
 > Development continues on `OSP-boat-count-incorporation`, continued from `main` after each merge (when GitHub
-> deletes the branch on merge it is recreated from `main`; after pull request #11 it was kept and
-> fast-forwarded to the merge commit); a change reaches `main` through a new pull
+> deletes the branch on merge it is recreated from `main`, as after pull request #12; after pull request #11
+> it was kept and fast-forwarded to the merge commit); a change reaches `main` through a new pull
 > request. **There is no
 > published figure that a change has to stay consistent with**, so continuity with an
 > earlier internal run is not on its own a reason to prefer one modelling choice over
