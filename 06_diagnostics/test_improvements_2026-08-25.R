@@ -9285,5 +9285,39 @@ local({
       identical(e$run_config$shared_tau_sigma, 0.15) && identical(e$run_config$shared_tau_day_mean_one, TRUE))
 })
 
+# ---------- B103 (2026-12-29): the set-up protocol for a computer with nothing on it ----------
+local({
+  rdf <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
+  su <- rdf("setup_environment.R"); rm_ <- rdf("README.md"); cl <- rdf("07_documentation/CLAUDE.md")
+  cr <- rdf("07_documentation/development_notes/CHANGE_REGISTER.md"); ps <- rdf("07_documentation/development_notes/PIPELINE_STATUS.md")
+  chk("B103: setup_environment.R parses, asks IT for R, RStudio and Git in its header, and still installs none of them and no unpinned package",
+      !inherits(try(parse("setup_environment.R"), silent = TRUE), "try-error") &&
+      grepl("# WHAT YOU NEED FIRST (one request to IT): three programs, each installed the normal way.", su, fixed = TRUE) &&
+      grepl("#   RStudio               needed to write the report: it brings pandoc, which nothing else here installs.", su, fixed = TRUE) &&
+      grepl("#   Git for Windows       to clone the repository", su, fixed = TRUE) &&
+      grepl("It does not install R, RStudio or Git (IT does)", su, fixed = TRUE) && !grepl("# Nothing else. This script does the rest", su, fixed = TRUE) &&
+      !grepl("install.packages(", su, fixed = TRUE))
+  chk("B103: a missing pandoc reaches the script's last line (READY, FROM RSTUDIO ONLY) only when every step passed, git is reported as a note, and neither decides READY",
+      grepl("res <- list(); pandoc_ok <- TRUE", su, fixed = TRUE) && grepl("pandoc_ok <- isTRUE(pd)", su, fixed = TRUE) &&
+      grepl("if (!nrow(bad) && !pandoc_ok) verdict <- paste0(verdict, \", FROM RSTUDIO ONLY (no pandoc was found,", su, fixed = TRUE) &&
+      grepl("note(\"6 pandoc (for the report)\", if (pd) TRUE else NA,", su, fixed = TRUE) && grepl("note(\"6 git\", if (gt && cl) TRUE else NA,", su, fixed = TRUE) &&
+      regexpr("pandoc_ok <- isTRUE(pd)", su, fixed = TRUE) < regexpr("# ---- 7. the model programs", su, fixed = TRUE))
+  chk("B103: the README's protocol is still one request to IT, now for three programs, with Rtools suggested and the second READY line explained; RStudio is no longer called optional",
+      grepl("**One request to IT, then one command.**", rm_, fixed = TRUE) &&
+      grepl("1. **Ask IT to install three programs: R 4.6.2 for Windows, RStudio and Git for Windows.**", rm_, fixed = TRUE) &&
+      grepl("| RStudio | any current version | IT. It brings pandoc,", rm_, fixed = TRUE) && grepl("| Git for Windows | any current version | IT.", rm_, fixed = TRUE) &&
+      grepl("ask for **Rtools 4.5** with its defaults (`C:\\rtools45`) too", rm_, fixed = TRUE) && grepl("`READY, FROM RSTUDIO ONLY` means no pandoc was found", rm_, fixed = TRUE) &&
+      !grepl("RStudio is optional and convenient", rm_, fixed = TRUE) && !grepl("the only thing IT needs to do", rm_, fixed = TRUE) &&
+      grepl("**The Windows path has not been run by anyone yet**", rm_, fixed = TRUE))
+  chk("B103 records: the register has the row and the defect row, the status document its Last updated entry and the Windows row, the guidance and the season guide the three programs",
+      grepl("| B103 | **The set-up protocol for a computer with nothing on it: R 4.6.2, RStudio and Git from IT,", cr, fixed = TRUE) &&
+      grepl("**DONE 2026-12-29. NOT TESTED ON WINDOWS, like the rest of the protocol**", cr, fixed = TRUE) &&
+      sum(grepl("^\\| 2026-12-29 \\|", strsplit(cr, "\n")[[1]])) == 1L &&
+      grepl("- **Last updated:** 2026-12-29 (**B103:", ps, fixed = TRUE) && grepl("IT installs R 4.6.2, RStudio and Git (B103), then `source(\"setup_environment.R\")`,", ps, fixed = TRUE) &&
+      grepl("so a new computer needs R 4.6.2, RStudio and Git from IT first (B103).", cl, fixed = TRUE) &&
+      grepl("IT installs R 4.6.2, RStudio (for pandoc) and Git (B103, 2026-12-29:", cl, fixed = TRUE) &&
+      grepl("on R 4.6.2, with RStudio and Git installed beside it (README, \"Setting up R\"):", rdf("07_documentation/NEW_SEASON_GUIDE.md"), fixed = TRUE))
+})
+
 cat(sprintf("\n==== %d passed, %d failed, %d skipped ====\n", ok, bad, skipped))
 if (bad > 0) quit(status = 1)
