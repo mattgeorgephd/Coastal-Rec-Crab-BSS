@@ -1,0 +1,5 @@
+"fit","weekend_effort_mult","holiday_effort_mult","weekend_cpue_mult","B1_C_median","B1_C_lo95","B1_C_hi95"
+"shore_ring_net_only_Dungeness_Kept","2.22x (1.59-3.15)","2.14x (1.02-4.80)","0.85x (0.73-0.98)",-0.166,-0.314,-0.017
+"shore_all_gear_Dungeness_Kept","2.74x (2.26-3.31)","3.16x (2.07-4.86)","0.69x (0.60-0.80)",-0.365,-0.507,-0.229
+"private_boat_ring_net_only_Dungeness_Kept","2.60x (1.52-4.53)","2.58x (0.85-8.11)","1.10x (0.34-3.89)",0.092,-1.067,1.358
+"private_boat_all_gear_Dungeness_Kept","2.01x (1.54-2.60)","2.86x (1.76-4.71)","0.90x (0.63-1.31)",-0.109,-0.469,0.266

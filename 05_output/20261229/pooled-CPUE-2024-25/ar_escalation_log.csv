@@ -1,0 +1,5 @@
+"fit","attempt","n_attempts_planned","ar_resolution","P_n","escalation_enabled","divergences","divergence_fraction","impact_C_sd","pass_convergence","catch_median","catch_lo95","catch_hi95","pi_width","pi_width_rel","effort_median","p_loo","p_loo_frac","n_pareto_bad","cov50_gear","cov50_catch","cov50_trailer","pit_mean_catch","selected"
+"shore_ring_net_only_Dungeness_Kept",1,1,"biweekly",6,FALSE,159,0.0265,0.0055,TRUE,9173.77188649408,6924.30628002196,12241.0014590049,5316.69517898298,0.57955388958498,7277.88113964281,NA,NA,NA,NA,NA,NA,NA,TRUE
+"shore_all_gear_Dungeness_Kept",1,1,"weekly",43,FALSE,8,8e-04,0,TRUE,30771.8349873652,24410.5578496085,39508.8067670681,15098.2489174596,0.490651562497293,36380.1010203784,NA,NA,NA,NA,NA,NA,NA,TRUE
+"private_boat_ring_net_only_Dungeness_Kept",1,1,"monthly",3,FALSE,10,0.0017,1e-04,TRUE,1358.6152035061,554.012158837704,4049.41584153744,3495.40368269974,2.57276944471058,555.41424720752,NA,NA,NA,NA,NA,NA,NA,TRUE
+"private_boat_all_gear_Dungeness_Kept",1,1,"monthly",10,FALSE,0,0,0,TRUE,34383.128713975,24773.1551669761,49172.8734230974,24399.7182561212,0.709642175355729,11697.3972929656,NA,NA,NA,NA,NA,NA,NA,TRUE

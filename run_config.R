@@ -242,7 +242,7 @@
 # ============================ RUN SELECTION ================================ #
 #            ^^^^ edit these two lines for a routine run ^^^^
 
-model       <- "both"        # "pooled", "gear_resolved" or "both"
+model       <- "pooled"        # "pooled", "gear_resolved" or "both"
                                # "pooled" is the HEADLINE estimator and the one the
                                # authoritative run used. "gear_resolved" is the
                                # cross-check. "both" (2026-09-28) renders the two in turn
